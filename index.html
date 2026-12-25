@@ -81,45 +81,84 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 (()=>{
- const old=document.getElementById('pool'); if(!old)return; old.style.display='none';
- const host=old.parentElement, canvas=document.createElement('canvas');canvas.id='pool3d';canvas.setAttribute('aria-label','Mesa de sinuca 3D interativa');host.appendChild(canvas);
- const W=10,H=5.6,scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1c12);
- const camera=new THREE.PerspectiveCamera(34,W/H,.1,100);camera.position.set(0,8.4,10.6);camera.lookAt(0,0,0);
- const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
- scene.add(new THREE.HemisphereLight(0xc9f4dc,0x24170d,2.1));
- const key=new THREE.DirectionalLight(0xffe4b5,3.1);key.position.set(-4,8,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
- const fill=new THREE.PointLight(0x4ee89a,22,18);fill.position.set(3,4,-2);scene.add(fill);
- function mat(color,rough=.65,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
- function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
- const floor= new THREE.Mesh(new THREE.PlaneGeometry(200,200),mat(0x101b14,1));floor.rotation.x=-Math.PI/2;floor.position.y=-.55;floor.receiveShadow=true;scene.add(floor);
- box(10.8,.45,6.35,mat(0x4b2a17,.34),0,-.28,0);
- box(10.2,.22,5.75,mat(0x9a6738,.38),0,-.01,0);
- const felt= new THREE.Mesh(new THREE.BoxGeometry(9.65,.08,5.2),new THREE.MeshStandardMaterial({color:0x087143,roughness:.92}));felt.position.y=.14;felt.receiveShadow=true;scene.add(felt);
- const rail=mat(0x754629,.32), cushion=mat(0x075333,.82), brass=mat(0xc18a49,.28,.65);
- box(9.9,.28,.28,rail,0,.26,-2.78);box(9.9,.28,.28,rail,0,.26,2.78);box(.28,.28,5.35,rail,-5.02,.26,0);box(.28,.28,5.35,rail,5.02,.26,0);
- box(9.55,.18,.13,cushion,0,.32,-2.58);box(9.55,.18,.13,cushion,0,.32,2.58);box(.13,.18,5.05,cushion,-4.84,.32,0);box(.13,.18,5.05,cushion,4.84,.32,0);
- const pocketPositions=[[-4.72,-2.48],[0,-2.55],[4.72,-2.48],[-4.72,2.48],[0,2.55],[4.72,2.48]];
- for(const [x,z] of pocketPositions){const p=new THREE.Mesh(new THREE.CylinderGeometry(.24,.27,.1,32),mat(0x050806,.25));p.position.set(x,.22,z);scene.add(p);const rim=new THREE.Mesh(new THREE.TorusGeometry(.25,.035,10,32),brass);rim.rotation.x=Math.PI/2;rim.position.set(x,.28,z);scene.add(rim)}
- for(const x of [-3.5,3.5])for(const z of [-2.75,2.75]){const d=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.025,24),brass);d.position.set(x,.43,z);scene.add(d)}
- const ballColors={1:0xf4d33e,2:0x2878d0,3:0xd94a43,4:0x612b9b,5:0xe98528,6:0x269b61,7:0x8b2634,8:0x101010,9:0xf4d33e,10:0x2878d0,11:0xd94a43,12:0x612b9b,13:0xe98528,14:0x269b61,15:0x8b2634};
- const balls=[];const sphereGeo=new THREE.SphereGeometry(.17,40,28);
- function addBall(n,x,z){const color=ballColors[n]??0xf8f5e9;const material=new THREE.MeshPhysicalMaterial({color:n>=9?0xf5f1e7:color,roughness:.17,metalness:.02,clearcoat:1,clearcoatRoughness:.08});const mesh=new THREE.Mesh(sphereGeo,material);mesh.position.set(x,.34,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);if(n>=9){const stripe=new THREE.Mesh(new THREE.TorusGeometry(.17,.055,8,40),mat(color,.22));stripe.rotation.x=Math.PI/2;stripe.position.copy(mesh.position);stripe.position.y+=.006;mesh.add(stripe)}if(n>0){const disc=new THREE.Mesh(new THREE.CircleGeometry(.064,32),mat(0xfaf8ee,.3));disc.position.set(0,.145,0);disc.rotation.x=-Math.PI/2;mesh.add(disc);const texCanvas=document.createElement('canvas');texCanvas.width=64;texCanvas.height=64;const cx=texCanvas.getContext('2d');cx.fillStyle='#182018';cx.font='bold 43px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(n,32,34);const tex=new THREE.CanvasTexture(texCanvas);const num=new THREE.Mesh(new THREE.PlaneGeometry(.105,.105),new THREE.MeshBasicMaterial({map:tex,transparent:true}));num.rotation.x=-Math.PI/2;num.position.set(0,.148,0);mesh.add(num)}const b={n,mesh,x,z,vx:0,vz:0};balls.push(b);return b}
- function rack(){for(const b of balls)scene.remove(b.mesh);balls.length=0;addBall(0,-2.25,0);const order=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15];let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const n=order[k++];addBall(n,1.65+row*.35,(col-row/2)*.36)}}
- rack();let aim=null,drag=false,shots=0,potted=0,animating=false;const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.34),hit=new THREE.Vector3();
- const cueMat=mat(0xd2a16b,.32);const cue=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,3.2,16),cueMat);cue.visible=false;scene.add(cue);
- function point(e){const r=canvas.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;ray.setFromCamera(pointer,camera);return ray.ray.intersectPlane(plane,hit)?{x:hit.x,z:hit.z}:null}
- canvas.addEventListener('pointerdown',e=>{if(animating)return;const p=point(e);if(p){aim=p;drag=true;canvas.setPointerCapture(e.pointerId);drawCue()}});
- canvas.addEventListener('pointermove',e=>{if(!drag)return;aim=point(e);drawCue()});
- canvas.addEventListener('pointerup',()=>{if(!drag)return;drag=false;shoot()});
- function drawCue(){const b=balls.find(x=>x.n===0);if(!b||!aim)return;const dx=b.x-aim.x,dz=b.z-aim.z,len=Math.hypot(dx,dz)||1;cue.visible=true;cue.position.set(b.x-dx/len*1.85,.36,b.z-dz/len*1.85);cue.rotation.set(Math.PI/2,0,-Math.atan2(dz,dx));}
- function shoot(){const b=balls.find(x=>x.n===0);if(!b||!aim)return;const dx=b.x-aim.x,dz=b.z-aim.z,len=Math.hypot(dx,dz);if(len<.08){aim=null;cue.visible=false;return}const force=Math.min(2.1,Math.max(.35,len*.24));b.vx=dx/len*force;b.vz=dz/len*force;aim=null;cue.visible=false;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='BOLAS EM MOVIMENTO';document.getElementById('hint').textContent='Tacada em andamento…';animating=true}
- function step(){let active=false;for(let i=0;i<balls.length;i++){const b=balls[i];b.x+=b.vx*.016;b.z+=b.vz*.016;b.vx*=.992;b.vz*=.992;if(Math.hypot(b.vx,b.vz)>.035)active=true;else{b.vx=0;b.vz=0}if(b.x< -4.55||b.x>4.55)b.vx*=-.82;if(b.z< -2.28||b.z>2.28)b.vz*=-.82;for(let j=i+1;j<balls.length;j++){const o=balls[j],dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz),min=.34;if(d>0&&d<min){const nx=dx/d,nz=dz/d,over=(min-d)/2;b.x-=nx*over;b.z-=nz*over;o.x+=nx*over;o.z+=nz*over;const rel=(b.vx-o.vx)*nx+(b.vz-o.vz)*nz;if(rel>0){b.vx-=rel*nx;b.vz-=rel*nz;o.vx+=rel*nx;o.vz+=rel*nz}active=true}}b.mesh.position.set(b.x,.34,b.z);b.mesh.rotation.x+=b.vz*.03;b.mesh.rotation.z-=b.vx*.03}
- for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.n!==0&&pocketPositions.some(([x,z])=>Math.hypot(b.x-x,b.z-z)<.28)){scene.remove(b.mesh);balls.splice(i,1);potted++;document.getElementById('potted').textContent=potted}}
- if(!active&&animating){animating=false;document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Arraste na mesa para mirar e solte para tacar.'}}
- function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
- document.getElementById('reset').onclick=()=>{shots=0;potted=0;animating=false;document.getElementById('shots').textContent='0';document.getElementById('potted').textContent='0';document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Arraste na mesa para mirar e solte para tacar.';rack()};
- document.getElementById('shoot').onclick=()=>{if(aim)shoot();else document.getElementById('hint').textContent='Arraste na mesa para mirar antes de dar a tacada.'};
- function loop(){requestAnimationFrame(loop);if(animating)step();renderer.render(scene,camera)}loop();
+ const original=document.getElementById('pool'); if(!original)return;
+ const host=original.parentElement,canvas=document.getElementById('pool3d')||document.createElement('canvas');
+ canvas.id='pool3d';canvas.setAttribute('aria-label','Mesa 3D de sinuca 8 Ball');if(!canvas.parentElement)host.appendChild(canvas);
+ try{
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x07110c);scene.fog=new THREE.Fog(0x07110c,15,32);
+  const camera=new THREE.PerspectiveCamera( thirty=34,1,.1,100);camera.position.set(0,9.8,10.8);camera.lookAt(0,.1,0);
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+  scene.add(new THREE.HemisphereLight(0xdfffea,0x24150c,2.0));
+  const key=new THREE.DirectionalLight(0xffe4c2,3.6);key.position.set(-4,10,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;key.shadow.bias=-.0003;scene.add(key);
+  const fill=new THREE.PointLight(0x5af0a0,28,18);fill.position.set(4,5,-3);scene.add(fill);
+  const soft=new THREE.PointLight(0xffc77a,14,16);soft.position.set(-5,3,4);scene.add(soft);
+  function mat(color,rough=.5,metal=0,extra={}){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,...extra})}
+  function texture(kind){
+   const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');
+   if(kind==='wood'){x.fillStyle='#57331f';x.fillRect(0,0,512,512);for(let i=0;i<900;i++){const y=Math.random()*512;x.strokeStyle=i%3?'rgba(220,157,91,.07)':'rgba(20,8,2,.16)';x.lineWidth=Math.random()*3+0.3;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(130,y-12,340,y+12,512,y+(Math.random()-.5)*20);x.stroke()}}
+   else{x.fillStyle='#08713e';x.fillRect(0,0,512,512);for(let i=0;i<15000;i++){const a=Math.random()*.12;x.fillStyle=Math.random()>.5?'rgba(210,255,224,'+a+')':'rgba(0,25,12,'+a+')';x.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*2,1)}}
+   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t
+  }
+  const wood=mat(0xffffff,.31,0,{map:texture('wood')});const felt=mat(0xffffff,.96,0,{map:texture('felt')});
+  const brass=mat(0xc18b4d,.25,.72),rubber=mat(0x073b29,.85),black=mat(0x030705,.22);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0x111a14,1));ground.rotation.x=-Math.PI/2;ground.position.y=-.8;ground.receiveShadow=true;scene.add(ground);
+  function block(w,h,d,m,x,y,z,bevel=0){let g=new THREE.BoxGeometry(w,h,d);if(bevel){g=new THREE.BoxGeometry(w,h,d,1,1,1);const p=g.attributes.position;for(let i=0;i<p.count;i++){p.setXYZ(i,THREE.MathUtils.clamp(p.getX(i),-w/2+bevel,w/2-bevel),THREE.MathUtils.clamp(p.getY(i),-h/2+bevel,h/2-bevel),THREE.MathUtils.clamp(p.getZ(i),-d/2+bevel,d/2-bevel))}g.computeVertexNormals()}const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+  // Estrutura robusta, saia de madeira e pés torneados
+  block(10.85,.52,6.45,wood,0,-.28,0,.08);block(10.45,.24,6.05,brass,0,-.01,0,.04);
+  block(9.85,.12,5.35,felt,0,.15,0,.025);
+  for(const x of [-4.35,4.35])for(const z of [-2.25,2.25]){
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,.85,24),wood);leg.position.set(x,-.78,z);leg.castShadow=true;scene.add(leg);
+   const foot=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.08,24),brass);foot.position.set(x,-1.2,z);scene.add(foot);
+  }
+  // Bordas em madeira com friso metálico e borracha verde
+  block(10.1,.29,.34,wood,0,.31,-2.82,.055);block(10.1,.29,.34,wood,0,.31,2.82,.055);
+  block(.34,.29,5.45,wood,-5.02,.31,0,.055);block(.34,.29,5.45,wood,5.02,.31,0,.055);
+  block(9.55,.16,.12,rubber,0,.34,-2.59);block(9.55,.16,.12,rubber,0,.34,2.59);
+  block(.12,.16,5.05,rubber,-4.82,.34,0);block(.12,.16,5.05,rubber,4.82,.34,0);
+  for(const z of [-2.72,2.72]){const line=new THREE.Mesh(new THREE.BoxGeometry(9.8,.018,.018),brass);line.position.set(0,.465,z);scene.add(line)}
+  const pocketSpots=[[-4.78,-2.52],[0,-2.62],[4.78,-2.52],[-4.78,2.52],[0,2.62],[4.78,2.52]];
+  for(const [x,z] of pocketSpots){
+   const well=new THREE.Mesh(new THREE.CylinderGeometry(.31,.38,.18,40),black);well.position.set(x,.18,z);well.receiveShadow=true;scene.add(well);
+   const lip=new THREE.Mesh(new THREE.TorusGeometry(.29,.045,12,48),brass);lip.rotation.x=Math.PI/2;lip.position.set(x,.25,z);scene.add(lip);
+   const inner=new THREE.Mesh(new THREE.TorusGeometry(.22,.018,8,40),mat(0x20231e,.5));inner.rotation.x=Math.PI/2;inner.position.set(x,.255,z);scene.add(inner)
+  }
+  // Marcas discretas de mira na madeira
+  for(const x of [-3.6,-2.4,-1.2,1.2,2.4,3.6])for(const z of [-2.82,2.82]){const dot=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),brass);dot.position.set(x,.47,z);scene.add(dot)}
+  const colors={1:0xf4d33e,2:0x2878d0,3:0xd94a43,4:0x612b9b,5:0xe98528,6:0x269b61,7:0x8b2634,8:0x101010,9:0xf4d33e,10:0x2878d0,11:0xd94a43,12:0x612b9b,13:0xe98528,14:0x269b61,15:0x8b2634};
+  const balls=[],ballGeo=new THREE.SphereGeometry(.17,36,28);
+  function addBall(n,x,z){
+   const color=colors[n]??0xf8f5e9,base=new THREE.MeshPhysicalMaterial({color:n>=9?0xf7f3e8:color,roughness:.14,metalness:.015,clearcoat:1,clearcoatRoughness:.06});
+   const mesh=new THREE.Mesh(ballGeo,base);mesh.position.set(x,.39,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
+   if(n>=9){const stripe=new THREE.Mesh(new THREE.TorusGeometry(.17,.052,10,48),mat(color,.2));stripe.rotation.x=Math.PI/2;mesh.add(stripe)}
+   if(n>0){const label=document.createElement('canvas');label.width=128;label.height=128;const cx=label.getContext('2d');cx.fillStyle='#f8f7ef';cx.beginPath();cx.arc(64,64,59,0,Math.PI*2);cx.fill();cx.fillStyle='#161b17';cx.font='bold 75px Arial';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(n,64,67);const tex=new THREE.CanvasTexture(label);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(.17,.17,1);sprite.position.set(0,.02,.165);mesh.add(sprite)}
+   balls.push({n,mesh,x,z,vx:0,vz:0})
+  }
+  function rack(){for(const b of balls)scene.remove(b.mesh);balls.length=0;addBall(0,-2.25,0);const order=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15];let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const n=order[k++];addBall(n,1.65+row*.35,(col-row/2)*.36)}}
+  rack();
+  const cueMat=mat(0xd8b47b,.28),cue=new THREE.Mesh(new THREE.CylinderGeometry(.018,.038,3.3,18),cueMat);cue.visible=false;scene.add(cue);
+  let aim=null,drag=false,shots=0,potted=0,active=false;const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.39),hit=new THREE.Vector3();
+  function point(e){const r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera);return ray.ray.intersectPlane(groundPlane,hit)?{x:hit.x,z:hit.z}:null}
+  function showCue(){const b=balls.find(v=>v.n===0);if(!b||!aim)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz)||1;cue.visible=true;cue.position.set(b.x-dx/l*1.75,.42,b.z-dz/l*1.75);cue.rotation.set(Math.PI/2,0,-Math.atan2(dz,dx))}
+  canvas.addEventListener('pointerdown',e=>{if(active)return;const p=point(e);if(p){aim=p;drag=true;canvas.setPointerCapture(e.pointerId);showCue()}});
+  canvas.addEventListener('pointermove',e=>{if(drag){aim=point(e);showCue()}});
+  canvas.addEventListener('pointerup',()=>{if(drag){drag=false;strike()}});
+  canvas.addEventListener('pointercancel',()=>{drag=false;cue.visible=false});
+  function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);aim=null;cue.visible=false;if(l<.08)return;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='BOLAS EM MOVIMENTO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
+  function physics(){let moving=false;for(let i=0;i<balls.length;i++){const b=balls[i];b.x+=b.vx*.016;b.z+=b.vz*.016;b.vx*=.991;b.vz*=.991;if(Math.hypot(b.vx,b.vz)>.025)moving=true;else b.vx=b.vz=0;
+   if(b.x< -4.65||b.x>4.65){b.vx*=-.82;b.x=THREE.MathUtils.clamp(b.x,-4.65,4.65)}if(b.z< -2.42||b.z>2.42){b.vz*=-.82;b.z=THREE.MathUtils.clamp(b.z,-2.42,2.42)}
+   for(let j=i+1;j<balls.length;j++){const o=balls[j],dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz),min=.34;if(d>0&&d<min){const nx=dx/d,nz=dz/d,over=(min-d)/2;b.x-=nx*over;b.z-=nz*over;o.x+=nx*over;o.z+=nz*over;const rel=(b.vx-o.vx)*nx+(b.vz-o.vz)*nz;if(rel>0){b.vx-=rel*nx;b.vz-=rel*nz;o.vx+=rel*nx;o.vz+=rel*nz}moving=true}}
+   b.mesh.position.set(b.x,.39,b.z);b.mesh.rotation.x+=b.vz*.035;b.mesh.rotation.z-=b.vx*.035;
+  }
+  for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.n!==0&&pocketSpots.some(([x,z])=>Math.hypot(b.x-x,b.z-z)<.31)){scene.remove(b.mesh);balls.splice(i,1);potted++;document.getElementById('potted').textContent=potted}}
+  if(!moving&&active){active=false;document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Arraste na mesa para mirar e solte para tacar.'}
+ }
+ document.getElementById('reset').onclick=()=>{shots=potted=0;active=false;aim=null;cue.visible=false;document.getElementById('shots').textContent='0';document.getElementById('potted').textContent='0';document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Arraste na mesa para mirar e solte para tacar.';rack()};
+ document.getElementById('shoot').onclick=()=>{if(aim)strike();else document.getElementById('hint').textContent='Arraste na mesa para mirar antes de tacar.'};
+ function resize(){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+ if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);resize();
+ function loop(){requestAnimationFrame(loop);if(active)physics();renderer.render(scene,camera)}loop();
+ }catch(err){console.error('Falha ao iniciar mesa 3D:',err);canvas.style.display='none';original.style.display='block';}
 })();
 </script>
 </body></html>
