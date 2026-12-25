@@ -196,7 +196,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   }
   const colors={1:0xf4d33e,2:0x2878d0,3:0xd94a43,4:0x612b9b,5:0xe98528,6:0x269b61,7:0x8b2634,8:0x101010,9:0xf4d33e,10:0x2878d0,11:0xd94a43,12:0x612b9b,13:0xe98528,14:0x269b61,15:0x8b2634};
   const balls=[],pocketing=[],ballGeo=new THREE.SphereGeometry(.17,36,28);
-  let currentPlayer=1,groups={1:null,2:null},firstContact=null,shotPots=[],eightPotted=false,gameOver=false,ballInHand=false;let breakRailBalls=new Set();
+  let currentPlayer=1,groups={1:null,2:null},firstContact=null,shotPots=[],eightPotted=false,gameOver=false,ballInHand=false,shotOwnRemainingStart=0;let breakRailBalls=new Set();
+  function disposeBall(b){if(!b?.mesh)return;b.mesh.traverse(o=>{if(o.geometry&&o.geometry!==ballGeo)o.geometry.dispose();if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.map)m.map.dispose();m.dispose()}}});}
   function addBall(n,x,z){
    const color=colors[n]??0xf8f5e9,base=new THREE.MeshPhysicalMaterial({color:n>=9?0xf7f3e8:color,roughness:.14,metalness:.015,clearcoat:1,clearcoatRoughness:.06});
    const mesh=new THREE.Mesh(ballGeo,base);mesh.position.set(x,.39,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
@@ -204,7 +205,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
    if(n>0){const label=document.createElement('canvas');label.width=128;label.height=128;const cx=label.getContext('2d');cx.fillStyle='#f8f7ef';cx.beginPath();cx.arc(64,64,59,0,Math.PI*2);cx.fill();cx.fillStyle='#161b17';cx.font='bold 75px Arial';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(n,64,67);const tex=new THREE.CanvasTexture(label);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(.125,.125,1);sprite.position.set(0,.168,0);mesh.add(sprite)}
    balls.push({n,mesh,x,z,vx:0,vz:0})
   }
-  function rack(){for(const p of pocketing)scene.remove(p.mesh);pocketing.length=0;for(const b of balls)scene.remove(b.mesh);balls.length=0;breakRailBalls.clear();addBall(0,-2.25,0);const order=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15];let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const n=order[k++];addBall(n,1.65+row*.35,(col-row/2)*.36)}currentPlayer=1;groups={1:null,2:null};firstContact=null;shotPots=[];eightPotted=false;gameOver=false;ballInHand=false}
+  function rack(){for(const p of pocketing){scene.remove(p.mesh);disposeBall({mesh:p.mesh})}pocketing.length=0;for(const b of balls){scene.remove(b.mesh);disposeBall(b)}balls.length=0;breakRailBalls.clear();addBall(0,-2.25,0);const order=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15];let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const n=order[k++];addBall(n,1.65+row*.35,(col-row/2)*.36)}currentPlayer=1;groups={1:null,2:null};firstContact=null;shotPots=[];eightPotted=false;gameOver=false;ballInHand=false}
   rack();
   const aimLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xd9ffe7,dashSize:.12,gapSize:.09,transparent:true,opacity:.9}));aimLine.visible=false;scene.add(aimLine);
   const targetMarker=new THREE.Mesh(new THREE.TorusGeometry(.20,.018,8,36),mat(0xd8ffe8,.3,.15));targetMarker.rotation.x=Math.PI/2;targetMarker.visible=false;scene.add(targetMarker);
@@ -226,8 +227,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){activeTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activeTouches.size===2){drag=false;aim=null;orbiting=true;const pts=[...activeTouches.values()];orbitX=(pts[0].x+pts[1].x)/2;orbitY=(pts[0].y+pts[1].y)/2;pinchDistance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);cue.visible=false;aimLine.visible=false;targetMarker.visible=false;canvas.setPointerCapture(e.pointerId);return}}if(e.button===2||e.shiftKey){orbiting=true;orbitX=e.clientX;orbitY=e.clientY;canvas.setPointerCapture(e.pointerId);return}if(active||gameOver)return;const p=point(e);if(!p)return;if(ballInHand){const white=balls.find(v=>v.n===0);if(white&&Math.abs(p.x)<4.35&&Math.abs(p.z)<2.15&&!balls.some(o=>o.n!==0&&Math.hypot(o.x-p.x,o.z-p.z)<.36)){white.x=p.x;white.z=p.z;white.vx=white.vz=0;white.mesh.position.set(p.x,.39,p.z);ballInHand=false;document.getElementById('hint').textContent='Branca posicionada. Faça sua tacada.'}else{document.getElementById('hint').textContent='Escolha um espaço livre na mesa para posicionar a branca.'}return}aim=p;drag=true;canvas.setPointerCapture(e.pointerId);showCue()});
   canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&activeTouches.has(e.pointerId))activeTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(orbiting){if(activeTouches.size>=2){const pts=[...activeTouches.values()],cx=(pts[0].x+pts[1].x)/2,cy=(pts[0].y+pts[1].y)/2,dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);orbitBy(cx-orbitX,cy-orbitY);if(pinchDistance>0&&dist>0)zoomBy((pinchDistance-dist)*.018);orbitX=cx;orbitY=cy;pinchDistance=dist}else{const dx=e.clientX-orbitX,dy=e.clientY-orbitY;orbitX=e.clientX;orbitY=e.clientY;orbitBy(dx,dy)}}else if(drag){aim=point(e);showCue()}});
   canvas.addEventListener('pointerup',e=>{if(e.pointerType==='touch')activeTouches.delete(e.pointerId);if(orbiting){orbiting=activeTouches.size>=2;pinchDistance=0;return}if(drag){drag=false;strike()}});
-  canvas.addEventListener('pointercancel',e=>{if(e.pointerType==='touch')activeTouches.delete(e.pointerId);orbiting=false;pinchDistance=0;drag=false;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%'});
-  function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim||gameOver)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);aim=null;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';if(l<.08){cue.visible=false;return}firstContact=null;shotPots=[];eightPotted=false;scratchPending=false;shotRailHit=false;breakRailBalls.clear();cueDir.set(dx/l,0,dz/l);cueStart.copy(cue.position);cueJab=.095;cue.visible=true;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='JOGADOR '+currentPlayer+' • TACANDO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
+  canvas.addEventListener('pointercancel',e=>{if(e.pointerType==='touch')activeTouches.delete(e.pointerId);orbiting=false;pinchDistance=0;drag=false;aim=null;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%'});
+  function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim||gameOver)return;const own=groups[currentPlayer];shotOwnRemainingStart=own===null?0:balls.filter(v=>own==='lisas'?v.n>=1&&v.n<=7:v.n>=9&&v.n<=15).length;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);aim=null;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';if(l<.08){cue.visible=false;return}firstContact=null;shotPots=[];eightPotted=false;scratchPending=false;shotRailHit=false;breakRailBalls.clear();cueDir.set(dx/l,0,dz/l);cueStart.copy(cue.position);cueJab=.095;cue.visible=true;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='JOGADOR '+currentPlayer+' • TACANDO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
   function physics(dt){
    let moving=false;
    const friction=Math.pow(.994,dt*60),ballRadius=.17;
@@ -280,7 +281,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
    const shooter=currentPlayer;
    const isBreak=shots===1;
    const ownBefore=groups[shooter];
-   const remainingBefore=ownBefore===null?0:balls.filter(v=>ownBefore==='lisas'?v.n>=1&&v.n<=7:v.n>=9&&v.n<=15).length;
+   const remainingBefore=ownBefore===null?0:shotOwnRemainingStart;
    const legalFirst=firstContact!==null&&(ownBefore===null?firstContact!==8:(firstContact===8?remainingBefore===0:(ownBefore==='lisas'?firstContact>=1&&firstContact<=7:firstContact>=9&&firstContact<=15)));
    const noRailAfterContact=firstContact!==null&&!shotRailHit&&shotPots.length===0;
    const breakFoul=isBreak&&shotPots.length===0&&breakRailBalls.size<4;
@@ -353,7 +354,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
    if(count===8&&physicsAccumulator>=fixedStep)physicsAccumulator=0;
   }else physicsAccumulator=0;
   if(cueJab>0){const t=1-cueJab/.095;cue.position.copy(cueStart).addScaledVector(cueDir,.13*t);cueJab-=frameDt;if(cueJab<=0){cueJab=0;cue.visible=false}}
-  for(let i=pocketing.length-1;i>=0;i--){const p=pocketing[i];p.time+=frameDt;const scale=Math.max(.03,1-p.time/.28);p.mesh.scale.setScalar(scale);p.mesh.position.y=.39-p.time*1.5;if(p.time>=.28){scene.remove(p.mesh);pocketing.splice(i,1)}}
+  for(let i=pocketing.length-1;i>=0;i--){const p=pocketing[i];p.time+=frameDt;const scale=Math.max(.03,1-p.time/.28);p.mesh.scale.setScalar(scale);p.mesh.position.y=.39-p.time*1.5;if(p.time>=.28){scene.remove(p.mesh);disposeBall({mesh:p.mesh});pocketing.splice(i,1)}}
   renderer.render(scene,camera)
  }
  loop();
