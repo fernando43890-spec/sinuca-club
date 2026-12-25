@@ -160,8 +160,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   }
   // Bordas em madeira com friso metálico e borracha verde
   for(const z of [-2.82,2.82]){block(4.03,.29,.34,wood,-2.335,.31,z,.055);block(4.03,.29,.34,wood,2.335,.31,z,.055)}
-  block(.34,.29,4.3,wood,-5.02,.31,0,.055);block(.34,.29,4.3,wood,5.02,.31,0,.055);
-  for(const z of [-2.59,2.59]){block(4.03,.16,.12,rubber,-2.335,.34,z);block(4.03,.16,.12,rubber,2.335,.34,z)}block(.12,.16,4.3,rubber,-4.82,.34,0);block(.12,.16,4.3,rubber,4.82,.34,0);
+  // Trilhos laterais em dois segmentos: abertura real para as caçapas do meio.
+  for(const x of [-5.02,5.02])for(const z of [-1.25,1.25])block(.34,.29,1.60,wood,x,.31,z,.055);
+  for(const z of [-2.59,2.59]){block(4.03,.16,.12,rubber,-2.335,.34,z);block(4.03,.16,.12,rubber,2.335,.34,z)}
+  for(const x of [-4.82,4.82])for(const z of [-1.25,1.25])block(.12,.16,1.60,rubber,x,.34,z);
   const plaqueGold=mat(0xc39151,.24,.72),plaqueDark=mat(0x111c15,.35,.25);
   block(2.05,.19,.045,plaqueGold,0,.31,3.015,.025);block(1.91,.135,.018,plaqueDark,0,.31,3.046,.015);
   const logoCanvas=document.createElement('canvas');logoCanvas.width=512;logoCanvas.height=96;const logoCtx=logoCanvas.getContext('2d');logoCtx.fillStyle='#d7b77c';logoCtx.font='900 46px Arial';logoCtx.textAlign='center';logoCtx.textBaseline='middle';logoCtx.letterSpacing='8px';logoCtx.fillText('SINUCA CLUB',256,49);
@@ -180,7 +182,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   for(const z of [-2.82,2.82])for(const x of [-4.2,-3,-1.8,-.6,.6,1.8,3,4.2]){
    const diamond=new THREE.Mesh(new THREE.OctahedronGeometry(.065,.15),brass);diamond.scale.set(1,.42,.7);diamond.position.set(x,.47,z);scene.add(diamond);
   }
-  for(const x of [-4.93,4.93])for(const z of [-1.8,-.9,0,.9,1.8]){
+  for(const x of [-4.93,4.93])for(const z of [-1.8,-.9,.9,1.8]){
    const screw=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.012,20),brass);screw.position.set(x,.47,z);scene.add(screw);
   }
   const colors={1:0xf4d33e,2:0x2878d0,3:0xd94a43,4:0x612b9b,5:0xe98528,6:0x269b61,7:0x8b2634,8:0x101010,9:0xf4d33e,10:0x2878d0,11:0xd94a43,12:0x612b9b,13:0xe98528,14:0x269b61,15:0x8b2634};
