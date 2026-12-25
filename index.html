@@ -96,7 +96,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
  canvas.id='pool3d';canvas.setAttribute('aria-label','Mesa 3D de sinuca 8 Ball');if(!canvas.parentElement)host.appendChild(canvas);
  try{
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x07110c);scene.fog=new THREE.Fog(0x07110c,15,32);
-  const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(0,9.8,10.8);camera.lookAt(0,.1,0);
+  const camera=new THREE.PerspectiveCamera(29,1,.1,100);camera.position.set(0,8.6,9.7);camera.lookAt(0,.1,0);
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
   scene.add(new THREE.HemisphereLight(0xdfffea,0x24150c,2.0));
@@ -134,6 +134,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   block(.34,.29,5.45,wood,-5.02,.31,0,.055);block(.34,.29,5.45,wood,5.02,.31,0,.055);
   block(9.55,.16,.12,rubber,0,.34,-2.59);block(9.55,.16,.12,rubber,0,.34,2.59);
   block(.12,.16,5.05,rubber,-4.82,.34,0);block(.12,.16,5.05,rubber,4.82,.34,0);
+  const plaqueGold=mat(0xc39151,.24,.72),plaqueDark=mat(0x111c15,.35,.25);
+  block(2.05,.19,.045,plaqueGold,0,.31,3.015,.025);block(1.91,.135,.018,plaqueDark,0,.31,3.046,.015);
+  const logoCanvas=document.createElement('canvas');logoCanvas.width=512;logoCanvas.height=96;const logoCtx=logoCanvas.getContext('2d');logoCtx.fillStyle='#d7b77c';logoCtx.font='900 46px Arial';logoCtx.textAlign='center';logoCtx.textBaseline='middle';logoCtx.letterSpacing='8px';logoCtx.fillText('SINUCA CLUB',256,49);
+  const logoTexture=new THREE.CanvasTexture(logoCanvas);logoTexture.colorSpace=THREE.SRGBColorSpace;
+  const logo=new THREE.Mesh(new THREE.PlaneGeometry(1.72,.095),new THREE.MeshBasicMaterial({map:logoTexture,transparent:true}));logo.position.set(0,.31,3.058);scene.add(logo);
   for(const z of [-2.72,2.72]){const line=new THREE.Mesh(new THREE.BoxGeometry(9.8,.018,.018),brass);line.position.set(0,.465,z);scene.add(line)}
   
   for(const [x,z] of pocketSpots){
@@ -148,7 +153,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   function addBall(n,x,z){
    const color=colors[n]??0xf8f5e9,base=new THREE.MeshPhysicalMaterial({color:n>=9?0xf7f3e8:color,roughness:.14,metalness:.015,clearcoat:1,clearcoatRoughness:.06});
    const mesh=new THREE.Mesh(ballGeo,base);mesh.position.set(x,.39,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
-   if(n>=9){const stripe=new THREE.Mesh(new THREE.TorusGeometry(.17,.052,10,48),mat(color,.2));stripe.rotation.x=Math.PI/2;mesh.add(stripe)}
+   if(n>=9){const stripe=new THREE.Mesh(new THREE.TorusGeometry(.12,.055,12,48),mat(color,.2));stripe.rotation.x=Math.PI/2;mesh.add(stripe)}
    if(n>0){const label=document.createElement('canvas');label.width=128;label.height=128;const cx=label.getContext('2d');cx.fillStyle='#f8f7ef';cx.beginPath();cx.arc(64,64,59,0,Math.PI*2);cx.fill();cx.fillStyle='#161b17';cx.font='bold 75px Arial';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(n,64,67);const tex=new THREE.CanvasTexture(label);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(.17,.17,1);sprite.position.set(0,.02,.165);mesh.add(sprite)}
    balls.push({n,mesh,x,z,vx:0,vz:0})
   }
@@ -166,7 +171,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
    let best=8.5,hitBall=null;for(const o of balls){if(o.n===0)continue;const rx=o.x-b.x,rz=o.z-b.z,proj=rx*ux+rz*uz,side=Math.abs(rx*uz-rz*ux);if(proj>.18&&side<.34&&proj<best){best=proj;hitBall=o}}
    const endX=hitBall?b.x+ux*best:THREE.MathUtils.clamp(b.x+ux*best,-4.7,4.7),endZ=hitBall?b.z+uz*best:THREE.MathUtils.clamp(b.z+uz*best,-2.5,2.5);
    aimLine.geometry.dispose();aimLine.geometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(b.x,.225,b.z),new THREE.Vector3(endX,.225,endZ)]);aimLine.computeLineDistances();aimLine.visible=true;
-   targetMarker.position.set(endX,.235,endZ);targetMarker.visible=!!hitBall;
+   targetMarker.position.set(endX,.58,endZ);targetMarker.visible=!!hitBall;
    if(powerFill)powerFill.style.width=(THREE.MathUtils.clamp(l/7.5,0,1)*100)+'%';
   }
   canvas.addEventListener('pointerdown',e=>{if(active)return;const p=point(e);if(p){aim=p;drag=true;canvas.setPointerCapture(e.pointerId);showCue()}});
