@@ -498,9 +498,10 @@ const [THREE,{RoomEnvironment}]=modules;
     document.getElementById('shots').textContent=String(shots);
     document.getElementById('potted').textContent='0';
    },
+   cueScreenPoint(){const b=balls.find(v=>v.n===0);if(!b)return null;const p=new THREE.Vector3(b.x,.39,b.z).project(camera);return{x:(p.x+1)*.5*canvas.clientWidth,y:(1-p.y)*.5*canvas.clientHeight}},
    setAim(x,z){aim={x,z};showCue()},
    strike,
-   stepPhysics(steps=1){for(let i=0;i<steps&&active;i++)physics(1/120);return snapshot()},
+   stepPhysics(steps=1){for(let i=0;i<steps;i++){active=true;physics(1/120)}return snapshot()},
    runUntilStopped(maxSteps=6000){let steps=0;while(active&&steps<maxSteps){physics(1/120);steps++}return {...snapshot(),simulationSteps:steps}},
   };
  }
