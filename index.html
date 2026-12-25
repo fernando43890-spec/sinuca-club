@@ -226,8 +226,10 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{
    if(e.pointerType==='touch'){
+    // Limita a pinça aos dois primeiros dedos; toques extras não alteram a câmera.
+    if(!activeTouches.has(e.pointerId)&&activeTouches.size>=2)return;
     activeTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(activeTouches.size>=2){
+    if(activeTouches.size===2){
      drag=false;dragPointerId=null;aim=null;orbiting=true;
      const pts=[...activeTouches.values()],a=pts[0],b=pts[1];
      orbitX=(a.x+b.x)/2;orbitY=(a.y+b.y)/2;pinchDistance=Math.hypot(a.x-b.x,a.y-b.y);
@@ -280,7 +282,18 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
    cue.visible=false;aimLine.visible=false;targetMarker.visible=false;
    if(powerFill)powerFill.style.width='0%'
   });
-  canvas.addEventListener('lostpointercapture',e=>{if(e.pointerId===dragPointerId){drag=false;dragPointerId=null;aim=null;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%'}if(e.pointerId===orbitPointerId){orbiting=false;orbitPointerId=null}});
+  canvas.addEventListener('lostpointercapture',e=>{
+   if(e.pointerId===dragPointerId){drag=false;dragPointerId=null;aim=null;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%'}
+   if(e.pointerId===orbitPointerId){orbiting=false;orbitPointerId=null}
+   // Se a captura de um dedo for perdida sem pointerup/pointercancel,
+   // remove o toque órfão e recalibra a pinça para não prender a câmera.
+   if(activeTouches.delete(e.pointerId)&&orbiting&&orbitPointerId===null){
+    const pts=[...activeTouches.values()];
+    if(pts.length>=2){orbitX=(pts[0].x+pts[1].x)/2;orbitY=(pts[0].y+pts[1].y)/2;pinchDistance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)}
+    else if(pts.length===1){orbitX=pts[0].x;orbitY=pts[0].y;pinchDistance=0}
+    else{orbiting=false;pinchDistance=0}
+   }
+  });
   function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim||gameOver)return;const own=groups[currentPlayer];shotOwnRemainingStart=own===null?0:balls.filter(v=>own==='lisas'?v.n>=1&&v.n<=7:v.n>=9&&v.n<=15).length;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);aim=null;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';if(l<.08){cue.visible=false;return}firstContact=null;shotPots=[];eightPotted=false;scratchPending=false;shotRailHit=false;breakRailBalls.clear();cueDir.set(dx/l,0,dz/l);cueStart.copy(cue.position);cueJab=.095;cue.visible=true;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;b.spin=sideSpin/100*force*.9;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='JOGADOR '+currentPlayer+' • TACANDO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
   function physics(dt){
    let moving=false;
