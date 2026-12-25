@@ -139,8 +139,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   // Estrutura robusta, saia de madeira e pés torneados
   block(10.85,.52,6.45,wood,0,-.28,0,.08);block(10.45,.24,6.05,brass,0,-.01,0,.04);
   const clothShape=new THREE.Shape();clothShape.moveTo(-4.925,-2.675);clothShape.lineTo(4.925,-2.675);clothShape.lineTo(4.925,2.675);clothShape.lineTo(-4.925,2.675);clothShape.closePath();
-  const pocketSpots=[[-4.66,-2.42],[0,-2.52],[4.66,-2.42],[-4.66,2.42],[0,2.52],[4.66,2.42]];
-  for(const [px,pz] of pocketSpots){const hole=new THREE.Path();hole.absarc(px,pz,.285,0,Math.PI*2,true);clothShape.holes.push(hole)}
+  const pocketSpots=[[-4.65,-2.40],[0,-2.42],[4.65,-2.40],[-4.65,2.40],[0,2.42],[4.65,2.40]];
+  for(const [px,pz] of pocketSpots){const hole=new THREE.Path();hole.absarc(px,pz,.24,0,Math.PI*2,true);clothShape.holes.push(hole)}
   const clothGeo=new THREE.ExtrudeGeometry(clothShape,{depth:.10,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.012,bevelThickness:.012});clothGeo.rotateX(-Math.PI/2);
   const clothMesh=new THREE.Mesh(clothGeo,felt);clothMesh.position.y=.11;clothMesh.receiveShadow=true;clothMesh.castShadow=true;scene.add(clothMesh);
   for(const x of [-4.35,4.35])for(const z of [-2.25,2.25]){
@@ -150,8 +150,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   // Bordas em madeira com friso metálico e borracha verde
   block(10.1,.29,.34,wood,0,.31,-2.82,.055);block(10.1,.29,.34,wood,0,.31,2.82,.055);
   block(.34,.29,5.45,wood,-5.02,.31,0,.055);block(.34,.29,5.45,wood,5.02,.31,0,.055);
-  block(9.55,.16,.12,rubber,0,.34,-2.59);block(9.55,.16,.12,rubber,0,.34,2.59);
-  block(.12,.16,5.05,rubber,-4.82,.34,0);block(.12,.16,5.05,rubber,4.82,.34,0);
+  for(const z of [-2.59,2.59]){block(4.03,.16,.12,rubber,-2.335,.34,z);block(4.03,.16,.12,rubber,2.335,.34,z)}block(.12,.16,4.3,rubber,-4.82,.34,0);block(.12,.16,4.3,rubber,4.82,.34,0);
   const plaqueGold=mat(0xc39151,.24,.72),plaqueDark=mat(0x111c15,.35,.25);
   block(2.05,.19,.045,plaqueGold,0,.31,3.015,.025);block(1.91,.135,.018,plaqueDark,0,.31,3.046,.015);
   const logoCanvas=document.createElement('canvas');logoCanvas.width=512;logoCanvas.height=96;const logoCtx=logoCanvas.getContext('2d');logoCtx.fillStyle='#d7b77c';logoCtx.font='900 46px Arial';logoCtx.textAlign='center';logoCtx.textBaseline='middle';logoCtx.letterSpacing='8px';logoCtx.fillText('SINUCA CLUB',256,49);
@@ -160,9 +159,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   for(const z of [-2.72,2.72]){const line=new THREE.Mesh(new THREE.BoxGeometry(9.8,.018,.018),brass);line.position.set(0,.465,z);scene.add(line)}
   
   for(const [x,z] of pocketSpots){
-   const well=new THREE.Mesh(new THREE.CylinderGeometry(.31,.38,.18,40),black);well.position.set(x,.18,z);well.receiveShadow=true;scene.add(well);
-   const lip=new THREE.Mesh(new THREE.TorusGeometry(.29,.045,12,48),brass);lip.rotation.x=Math.PI/2;lip.position.set(x,.25,z);scene.add(lip);
-   const inner=new THREE.Mesh(new THREE.TorusGeometry(.22,.018,8,40),mat(0x20231e,.5));inner.rotation.x=Math.PI/2;inner.position.set(x,.255,z);scene.add(inner)
+   const well=new THREE.Mesh(new THREE.CylinderGeometry(.22,.27,.12,40),black);well.position.set(x,.10,z);well.receiveShadow=true;scene.add(well);
+   const lip=new THREE.Mesh(new THREE.TorusGeometry(.255,.035,12,48),brass);lip.rotation.x=Math.PI/2;lip.position.set(x,.205,z);scene.add(lip);
+   const inner=new THREE.Mesh(new THREE.TorusGeometry(.195,.012,8,40),mat(0x20231e,.5));inner.rotation.x=Math.PI/2;inner.position.set(x,.21,z);scene.add(inner)
   }
   // Marcas discretas de mira na madeira
   for(const x of [-3.6,-2.4,-1.2,1.2,2.4,3.6])for(const z of [-2.82,2.82]){const dot=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),brass);dot.position.set(x,.47,z);scene.add(dot)}
@@ -171,7 +170,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   function addBall(n,x,z){
    const color=colors[n]??0xf8f5e9,base=new THREE.MeshPhysicalMaterial({color:n>=9?0xf7f3e8:color,roughness:.14,metalness:.015,clearcoat:1,clearcoatRoughness:.06});
    const mesh=new THREE.Mesh(ballGeo,base);mesh.position.set(x,.39,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
-   if(n>=9){const stripe=new THREE.Mesh(new THREE.TorusGeometry(.12,.055,12,48),mat(color,.2));stripe.rotation.x=Math.PI/2;mesh.add(stripe)}
+   if(n>=9){const stripe=new THREE.Mesh(new THREE.SphereGeometry(.172,48,16,0,Math.PI*2,Math.PI/2-.34,.68),mat(color,.22));mesh.add(stripe)}
    if(n>0){const label=document.createElement('canvas');label.width=128;label.height=128;const cx=label.getContext('2d');cx.fillStyle='#f8f7ef';cx.beginPath();cx.arc(64,64,59,0,Math.PI*2);cx.fill();cx.fillStyle='#161b17';cx.font='bold 75px Arial';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(n,64,67);const tex=new THREE.CanvasTexture(label);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(.17,.17,1);sprite.position.set(0,.02,.165);mesh.add(sprite)}
    balls.push({n,mesh,x,z,vx:0,vz:0})
   }
