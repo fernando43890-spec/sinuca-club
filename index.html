@@ -221,13 +221,13 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
    targetMarker.position.set(endX,.225,endZ);targetMarker.visible=!!hitBall;
    if(powerFill)powerFill.style.width=(THREE.MathUtils.clamp(l/7.5,0,1)*100)+'%';
   }
-  let orbiting=false,orbitX=0,orbitY=0;const activeTouches=new Map();let pinchDistance=0;
+  let orbiting=false,orbitX=0,orbitY=0,dragPointerId=null;const activeTouches=new Map();let pinchDistance=0;
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{
    if(e.pointerType==='touch'){
     activeTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(activeTouches.size>=2){
-     drag=false;aim=null;orbiting=true;
+     drag=false;dragPointerId=null;aim=null;orbiting=true;
      const pts=[...activeTouches.values()],a=pts[0],b=pts[1];
      orbitX=(a.x+b.x)/2;orbitY=(a.y+b.y)/2;pinchDistance=Math.hypot(a.x-b.x,a.y-b.y);
      cue.visible=false;aimLine.visible=false;targetMarker.visible=false;
@@ -245,7 +245,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     else{document.getElementById('hint').textContent='Escolha um espaço livre na mesa para posicionar a branca.'}
     return
    }
-   aim=p;drag=true;canvas.setPointerCapture(e.pointerId);showCue()
+   aim=p;drag=true;dragPointerId=e.pointerId;canvas.setPointerCapture(e.pointerId);showCue()
   });
   canvas.addEventListener('pointermove',e=>{
    if(e.pointerType==='touch'&&activeTouches.has(e.pointerId))activeTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -270,10 +270,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     else{orbiting=false;pinchDistance=0}
     return
    }
-   if(drag){drag=false;strike()}
+   if(drag&&e.pointerId===dragPointerId){drag=false;dragPointerId=null;strike()}
   });
   canvas.addEventListener('pointercancel',()=>{
-   activeTouches.clear();orbiting=false;pinchDistance=0;drag=false;aim=null;
+   activeTouches.clear();orbiting=false;pinchDistance=0;drag=false;dragPointerId=null;aim=null;
    cue.visible=false;aimLine.visible=false;targetMarker.visible=false;
    if(powerFill)powerFill.style.width='0%'
   });
