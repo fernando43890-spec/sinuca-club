@@ -26,12 +26,13 @@ jobs:
           import re
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script([^>]*)>([\\s\\S]*?)</script>", html, re.I)
+          scripts = re.findall(r"<script([^>]*)>(.*?)</script>", html, re.I | re.S)
           count = 0
           for i, (attrs, body) in enumerate(scripts):
               if not body.strip():
                   continue
-              ext = ".mjs" if re.search(r'type=["\\']module["\\']', attrs, re.I) else ".js"
+              is_module = 'type="module"' in attrs.lower() or "type='module'" in attrs.lower()
+              ext = ".mjs" if is_module else ".js"
               path = Path(f"/tmp/inline-{i}{ext}")
               path.write_text(body, encoding="utf-8")
               print(f"Verificando {path.name}")
