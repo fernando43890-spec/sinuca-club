@@ -260,8 +260,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
        const grip=THREE.MathUtils.clamp(tangent*.018,-.012,.012);
        b.vx+=grip*tx;b.vz+=grip*tz;o.vx-=grip*tx;o.vz-=grip*tz;
       }
-       moving=true;
-      }
+      moving=true;
      }
     }
     b.mesh.position.set(b.x,.39,b.z);
