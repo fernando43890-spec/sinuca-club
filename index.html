@@ -68,6 +68,19 @@ canvas{border:7px solid #704a2a;box-shadow:0 18px 35px #0008,0 0 0 2px #c2945b55
 .power-track{height:7px;flex:1;min-width:80px;background:#1c3024;border:1px solid #35543d;border-radius:99px;overflow:hidden}
 .power-track i{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#36d982,#f4c86a,#ff785f);box-shadow:0 0 12px #35df8b66;transition:width .06s}
 @media(max-width:560px){.shot-power{width:100%;order:0}.table-controls .actions{width:100%}.table-controls .actions .btn{flex:1}}
+
+.match-strip{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:13px 20px;background:linear-gradient(90deg,#0b1b12,#142b1d 50%,#0b1b12);border-bottom:1px solid #294633}
+.match-player{display:flex;align-items:center;gap:10px;min-width:0}
+.match-player.match-right{justify-content:flex-end;text-align:right}
+.match-avatar{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#5af0a0,#147a49);color:#052416;font-weight:950;border:2px solid #b5f6cf;box-shadow:0 0 0 3px #45e68a20}
+.match-avatar.gold{background:radial-gradient(circle at 30% 25%,#fff,#f4cf77 40%,#99632b);color:#271908;border-color:#f7dfa2}
+.match-player strong{display:block;font-size:11px;letter-spacing:.09em;white-space:nowrap}
+.match-player small{display:block;font-size:9px;color:#8eaa98;letter-spacing:.12em;margin-top:3px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#4de58e;box-shadow:0 0 12px #4de58e;flex:none}
+.match-center{text-align:center;padding:0 18px;border-left:1px solid #35513d;border-right:1px solid #35513d}
+.match-center strong{display:block;font-size:16px;letter-spacing:.22em;color:#f2d18b}
+.match-center small{font-size:8px;letter-spacing:.16em;color:#92aa9b}
+@media(max-width:560px){.match-strip{padding:10px 9px;gap:5px}.match-avatar{width:30px;height:30px;font-size:11px}.match-player{gap:6px}.match-player strong{font-size:9px}.match-player small{font-size:7px;letter-spacing:.06em}.match-center{padding:0 7px}.match-center strong{font-size:12px}.match-center small{font-size:7px}}
 </style>
 </head>
 <body><div class="shell">
@@ -75,7 +88,12 @@ canvas{border:7px solid #704a2a;box-shadow:0 18px 35px #0008,0 0 0 2px #c2945b55
 <nav class="nav"><button class="active" data-tab="mesa">Mesa</button><button data-tab="salas">Salas</button><button data-tab="ranking">Ranking</button></nav>
 <div class="right"><div class="coin">● <span id="coins">1.250</span> fichas</div><div class="avatar">F</div></div></header>
 <section class="hero"><div><div class="eyebrow">◆ A SUA PRÓXIMA PARTIDA COMEÇA AQUI</div><h1>Respeite a mesa.<br>Domine o jogo.</h1><p>Entre na mesa, ajuste a mira e mostre sua habilidade. Treine suas tacadas e prepare-se para desafiar a comunidade.</p></div><div class="online">● ARENA · MODO TREINO</div></section>
-<main class="layout"><section class="panel"><div class="panel-head"><div><h2>Mesa de treino</h2><div class="sub">MESA CLÁSSICA · 8 BALL</div></div><span class="pill" id="turnLabel">SUA VEZ</span></div>
+<main class="layout"><section class="panel"><div class="panel-head"><div><h2>Mesa oficial 8 Ball</h2><div class="sub">ARENA 3D · MODO TREINO</div></div><span class="pill" id="turnLabel">SUA VEZ</span></div>
+<div class="match-strip">
+ <div class="match-player"><div class="match-avatar">F</div><div><strong>SEU TREINO</strong><small>JOGADOR LOCAL</small></div><span class="live-dot"></span></div>
+ <div class="match-center"><strong>8 BALL</strong><small>MESA CLÁSSICA</small></div>
+ <div class="match-player match-right"><div class="match-avatar gold">15</div><div><strong>RACK COMPLETO</strong><small>15 BOLAS + BRANCA</small></div><span class="live-dot"></span></div>
+</div>
 <div class="table-wrap"><canvas id="pool" width="1000" height="560" aria-label="Mesa de sinuca interativa"></canvas></div>
 <div class="table-controls"><div class="hint" id="hint">Arraste a partir da bola branca para mirar. Solte para definir a força.</div><div class="shot-power"><span>FORÇA DA TACADA</span><div class="power-track"><i id="powerFill"></i></div></div><div class="actions"><button class="btn" id="reset">↻ Reiniciar</button><button class="btn primary" id="shoot">Dar tacada</button></div></div></section>
 <aside class="side"><section class="panel"><div class="panel-head"><div><h2>Seu desempenho</h2><div class="sub">Estatísticas deste treino</div></div><span class="pill">TREINO</span></div><div class="stat-grid"><div class="stat"><strong id="shots">0</strong><span>Tacadas</span></div><div class="stat"><strong id="potted">0</strong><span>Bolas encaçapadas</span></div><div class="stat"><strong>—</strong><span>Vitórias online</span></div><div class="stat"><strong>—</strong><span>Posição no ranking</span></div></div></section>
