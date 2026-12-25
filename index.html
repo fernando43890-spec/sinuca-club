@@ -49,7 +49,7 @@ canvas{border:7px solid #704a2a;box-shadow:0 18px 35px #0008,0 0 0 2px #c2945b55
 
 /* Arena 3D: acabamento e palco */
 .table-wrap{perspective:1250px;padding:34px 28px 42px;background:radial-gradient(ellipse at 50% 35%,#28563b 0,#10291d 55%,#07130d 100%)}
-#pool{display:none!important}
+
 #pool3d{display:block;width:100%;height:auto;aspect-ratio:1000/560;border-radius:18px;touch-action:none;cursor:crosshair;background:radial-gradient(ellipse at 50% 50%,#183c29,#07120c);box-shadow:0 34px 55px #000a,0 0 0 1px #c89b5e88,0 0 0 9px #402819,0 0 0 12px #bd8a4e}
 .panel{overflow:visible}
 .panel-head,.table-controls{position:relative;z-index:1}
@@ -115,7 +115,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
  try{
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x07110c);scene.fog=new THREE.Fog(0x07110c,15,32);
   const camera=new THREE.PerspectiveCamera(29,1,.1,100);camera.position.set(0,8.6,9.7);camera.lookAt(0,.1,0);
-  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});original.style.display='none';
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
   scene.add(new THREE.HemisphereLight(0xdfffea,0x24150c,2.0));
   const key=new THREE.DirectionalLight(0xffe4c2,3.6);key.position.set(-4,10,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;key.shadow.bias=-.0003;scene.add(key);
