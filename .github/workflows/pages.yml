@@ -24,6 +24,25 @@ jobs:
       - name: Baixar código
         uses: actions/checkout@v4
 
+      - name: Validar JavaScript do jogo
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = list(re.finditer(r'<script(?P<attrs>[^>]*)>(?P<code>.*?)</script>', html, re.I | re.S))
+          if not scripts:
+              raise SystemExit("Nenhum script encontrado em index.html")
+          for i, match in enumerate(scripts):
+              is_module = bool(re.search(r'type=["\\']module["\\']', match.group("attrs"), re.I))
+              suffix = "mjs" if is_module else "js"
+              Path(f"/tmp/sinuca-inline-{i}.{suffix}").write_text(match.group("code"), encoding="utf-8")
+              print(f"Script {i}: validando como {suffix}")
+          PY
+          for file in /tmp/sinuca-inline-*; do
+            node --check "$file"
+          done
+
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
 
