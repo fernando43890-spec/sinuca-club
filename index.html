@@ -300,6 +300,7 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
    const friction=Math.pow(.994,dt*60),spinFriction=Math.pow(.975,dt*60),ballRadius=.17;
    for(let i=0;i<balls.length;i++){
     const b=balls[i];
+    b.prevX=b.x;b.prevZ=b.z;
     b.x+=b.vx*dt;b.z+=b.vz*dt;
     b.vx*=friction;b.vz*=friction;if(b.spin){const curve=b.spin*.055*dt;b.vx+=-b.vz*curve;b.vz+=b.vx*curve;b.spin*=spinFriction;if(Math.abs(b.spin)<.004)b.spin=0;}
     if(Math.hypot(b.vx,b.vz)>.018||Math.abs(b.spin)>.02)moving=true;else b.vx=b.vz=0;
@@ -339,10 +340,29 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
    }
 
   let scratch=false;
-  for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(pocketSpots.some(([x,z])=>Math.hypot(b.x-x,b.z-z)<.41)){
+  // Ordena as bolas pelo instante estimado em que cruzam a borda da caçapa
+  // neste passo físico, evitando depender da ordem inversa do array.
+  const captured=[];
+  for(const b of balls){
+   let firstT=Infinity;
+   for(const [px,pz] of pocketSpots){
+    const sx=b.prevX-px,sz=b.prevZ-pz,dx=b.x-b.prevX,dz=b.z-b.prevZ,r=.41;
+    const c=sx*sx+sz*sz-r*r;
+    if(c<=0){firstT=0;break}
+    const a=dx*dx+dz*dz;
+    if(a<1e-12)continue;
+    const bb=2*(sx*dx+sz*dz),disc=bb*bb-4*a*c;
+    if(disc<0)continue;
+    const t=(-bb-Math.sqrt(disc))/(2*a);
+    if(t>=0&&t<=1&&t<firstT)firstT=t;
+   }
+   if(firstT!==Infinity)captured.push({ball:b,t:firstT});
+  }
+  captured.sort((a,b)=>a.t-b.t);
+  for(const {ball:b} of captured){
    if(b.n===0){b.x=-2.25;b.z=0;b.vx=b.vz=0;b.mesh.position.set(b.x,.39,b.z);scratch=true;scratchPending=true;ballInHand=true}
-   else{balls.splice(i,1);pocketing.push({mesh:b.mesh,time:0});potted++;shotPots.push(b.n);if(b.n!==8&&firstGroupPottedBall===null)firstGroupPottedBall=b.n;if(b.n===8)eightPotted=true;document.getElementById('potted').textContent=potted}
-  }}
+   else{const idx=balls.indexOf(b);if(idx!==-1){balls.splice(idx,1);pocketing.push({mesh:b.mesh,time:0});potted++;shotPots.push(b.n);if(b.n!==8&&firstGroupPottedBall===null)firstGroupPottedBall=b.n;if(b.n===8)eightPotted=true;document.getElementById('potted').textContent=potted}}
+  }
   if(!moving&&active){
    active=false;
    const shooter=currentPlayer;
