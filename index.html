@@ -197,7 +197,7 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
   const colors={1:0xf4d33e,2:0x2878d0,3:0xd94a43,4:0x612b9b,5:0xe98528,6:0x269b61,7:0x8b2634,8:0x101010,9:0xf4d33e,10:0x2878d0,11:0xd94a43,12:0x612b9b,13:0xe98528,14:0x269b61,15:0x8b2634};
   const balls=[],pocketing=[],ballGeo=new THREE.SphereGeometry(.17,36,28);
   let currentPlayer=1,groups={1:null,2:null},firstContact=null,shotPots=[],eightPotted=false,gameOver=false,ballInHand=false,shotOwnRemainingStart=0,sideSpin=0;let breakRailBalls=new Set();
-  function disposeBall(b){if(!b?.mesh)return;b.mesh.traverse(o=>{if(o.geometry&&o.geometry!==ballGeo)o.geometry.dispose();if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.map)m.map.dispose();m.dispose()}}});}
+  function disposeBall(b){if(!b?.mesh)return;b.mesh.traverse(o=>{if(o.geometry&&o.geometry!==ballGeo&&!o.isSprite)o.geometry.dispose();if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.map)m.map.dispose();m.dispose()}}});}
   function addBall(n,x,z){
    const color=colors[n]??0xf8f5e9,base=new THREE.MeshPhysicalMaterial({color:n>=9?0xf7f3e8:color,roughness:.14,metalness:.015,clearcoat:1,clearcoatRoughness:.06});
    const mesh=new THREE.Mesh(ballGeo,base);mesh.position.set(x,.39,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
@@ -236,7 +236,7 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
     const b=balls[i];
     b.x+=b.vx*dt;b.z+=b.vz*dt;
     b.vx*=friction;b.vz*=friction;if(b.spin){const curve=b.spin*.055*dt;b.vx+=-b.vz*curve;b.vz+=b.vx*curve;b.spin*=spinFriction;if(Math.abs(b.spin)<.004)b.spin=0;}
-    if(Math.hypot(b.vx,b.vz)>.018)moving=true;else b.vx=b.vz=0;
+    if(Math.hypot(b.vx,b.vz)>.018||Math.abs(b.spin)>.02)moving=true;else b.vx=b.vz=0;
     // Trilhos com aberturas reais nas seis caçapas: a bola só atravessa a borda
     // quando está alinhada com a boca de uma caçapa; fora dela, rebate no cushion.
     const cornerMouth=Math.abs(b.x)>4.22&&Math.abs(b.z)>2.02;
