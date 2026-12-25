@@ -34,7 +34,7 @@ jobs:
           if not scripts:
               raise SystemExit("Nenhum script encontrado em index.html")
           for i, match in enumerate(scripts):
-              is_module = bool(re.search(r'type\\s*=\\s*"module"', match.group("attrs"), re.I))
+              is_module = bool(re.search(r'type\s*=\s*"module"', match.group("attrs"), re.I))
               suffix = "mjs" if is_module else "js"
               Path(f"/tmp/sinuca-inline-{i}.{suffix}").write_text(match.group("code"), encoding="utf-8")
               print(f"Script {i}: validando como {suffix}")
