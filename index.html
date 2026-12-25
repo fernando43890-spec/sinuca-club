@@ -223,10 +223,60 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   }
   let orbiting=false,orbitX=0,orbitY=0;const activeTouches=new Map();let pinchDistance=0;
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
-  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){activeTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activeTouches.size===2){drag=false;aim=null;orbiting=true;const pts=[...activeTouches.values()];orbitX=(pts[0].x+pts[1].x)/2;orbitY=(pts[0].y+pts[1].y)/2;pinchDistance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);cue.visible=false;aimLine.visible=false;targetMarker.visible=false;canvas.setPointerCapture(e.pointerId);return}}if(e.button===2||e.shiftKey){orbiting=true;orbitX=e.clientX;orbitY=e.clientY;canvas.setPointerCapture(e.pointerId);return}if(active||gameOver)return;const p=point(e);if(!p)return;if(ballInHand){const white=balls.find(v=>v.n===0);if(white&&Math.abs(p.x)<4.35&&Math.abs(p.z)<2.15&&!balls.some(o=>o.n!==0&&Math.hypot(o.x-p.x,o.z-p.z)<.36)){white.x=p.x;white.z=p.z;white.vx=white.vz=0;white.mesh.position.set(p.x,.39,p.z);ballInHand=false;document.getElementById('hint').textContent='Branca posicionada. Faça sua tacada.'}else{document.getElementById('hint').textContent='Escolha um espaço livre na mesa para posicionar a branca.'}return}aim=p;drag=true;canvas.setPointerCapture(e.pointerId);showCue()});
-  canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&activeTouches.has(e.pointerId))activeTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(orbiting){if(activeTouches.size>=2){const pts=[...activeTouches.values()],cx=(pts[0].x+pts[1].x)/2,cy=(pts[0].y+pts[1].y)/2,dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);orbitBy(cx-orbitX,cy-orbitY);if(pinchDistance>0&&dist>0)zoomBy((pinchDistance-dist)*.018);orbitX=cx;orbitY=cy;pinchDistance=dist}else{const dx=e.clientX-orbitX,dy=e.clientY-orbitY;orbitX=e.clientX;orbitY=e.clientY;orbitBy(dx,dy)}}else if(drag){aim=point(e);showCue()}});
-  canvas.addEventListener('pointerup',e=>{if(e.pointerType==='touch')activeTouches.delete(e.pointerId);if(orbiting){orbiting=activeTouches.size>=2;pinchDistance=0;return}if(drag){drag=false;strike()}});
-  canvas.addEventListener('pointercancel',e=>{if(e.pointerType==='touch')activeTouches.delete(e.pointerId);orbiting=false;pinchDistance=0;drag=false;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%'});
+  canvas.addEventListener('pointerdown',e=>{
+   if(e.pointerType==='touch'){
+    activeTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(activeTouches.size>=2){
+     drag=false;aim=null;orbiting=true;
+     const pts=[...activeTouches.values()],a=pts[0],b=pts[1];
+     orbitX=(a.x+b.x)/2;orbitY=(a.y+b.y)/2;pinchDistance=Math.hypot(a.x-b.x,a.y-b.y);
+     cue.visible=false;aimLine.visible=false;targetMarker.visible=false;
+     if(powerFill)powerFill.style.width='0%';
+     canvas.setPointerCapture(e.pointerId);
+     return
+    }
+   }
+   if(e.button===2||e.shiftKey){orbiting=true;orbitX=e.clientX;orbitY=e.clientY;canvas.setPointerCapture(e.pointerId);return}
+   if(active||gameOver)return;
+   const p=point(e);if(!p)return;
+   if(ballInHand){
+    const white=balls.find(v=>v.n===0);
+    if(white&&Math.abs(p.x)<4.35&&Math.abs(p.z)<2.15&&!balls.some(o=>o.n!==0&&Math.hypot(o.x-p.x,o.z-p.z)<.36)){white.x=p.x;white.z=p.z;white.vx=white.vz=0;white.mesh.position.set(p.x,.39,p.z);ballInHand=false;document.getElementById('hint').textContent='Branca posicionada. Faça sua tacada.'}
+    else{document.getElementById('hint').textContent='Escolha um espaço livre na mesa para posicionar a branca.'}
+    return
+   }
+   aim=p;drag=true;canvas.setPointerCapture(e.pointerId);showCue()
+  });
+  canvas.addEventListener('pointermove',e=>{
+   if(e.pointerType==='touch'&&activeTouches.has(e.pointerId))activeTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(orbiting){
+    if(activeTouches.size>=2){
+     const pts=[...activeTouches.values()],a=pts[0],b=pts[1],cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,dist=Math.hypot(a.x-b.x,a.y-b.y);
+     orbitBy(cx-orbitX,cy-orbitY);
+     if(pinchDistance>0&&dist>0)zoomBy((pinchDistance-dist)*.018);
+     orbitX=cx;orbitY=cy;pinchDistance=dist
+    }else{
+     const dx=e.clientX-orbitX,dy=e.clientY-orbitY;
+     orbitX=e.clientX;orbitY=e.clientY;orbitBy(dx,dy)
+    }
+   }else if(drag){aim=point(e);showCue()}
+  });
+  canvas.addEventListener('pointerup',e=>{
+   if(e.pointerType==='touch')activeTouches.delete(e.pointerId);
+   if(orbiting){
+    const pts=[...activeTouches.values()];
+    if(pts.length>=2){orbitX=(pts[0].x+pts[1].x)/2;orbitY=(pts[0].y+pts[1].y)/2;pinchDistance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)}
+    else if(pts.length===1){orbitX=pts[0].x;orbitY=pts[0].y;pinchDistance=0}
+    else{orbiting=false;pinchDistance=0}
+    return
+   }
+   if(drag){drag=false;strike()}
+  });
+  canvas.addEventListener('pointercancel',()=>{
+   activeTouches.clear();orbiting=false;pinchDistance=0;drag=false;aim=null;
+   cue.visible=false;aimLine.visible=false;targetMarker.visible=false;
+   if(powerFill)powerFill.style.width='0%'
+  });
   function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim||gameOver)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);aim=null;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';if(l<.08){cue.visible=false;return}firstContact=null;shotPots=[];eightPotted=false;scratchPending=false;shotRailHit=false;breakRailBalls.clear();cueDir.set(dx/l,0,dz/l);cueStart.copy(cue.position);cueJab=.095;cue.visible=true;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='JOGADOR '+currentPlayer+' • TACANDO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
   function physics(dt){
    let moving=false;
