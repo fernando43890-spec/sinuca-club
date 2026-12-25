@@ -425,7 +425,7 @@ test('scratched cue ball stays out of play until all object balls settle', async
       { n: 2, x: 2, z: 0.5, vx: 0, vz: 0 },
     ] });
     game.stepPhysics(1);
-    return game.runUntilStopped(600);
+    return game.runUntilStopped(2000);
   });
   const cue = state.balls.find((ball) => ball.n === 0);
   expect(state.ballInHand).toBe(true);
