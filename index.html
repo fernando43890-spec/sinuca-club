@@ -171,10 +171,19 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const logo=new THREE.Mesh(new THREE.PlaneGeometry(1.72,.095),new THREE.MeshBasicMaterial({map:logoTexture,transparent:true}));logo.position.set(0,.31,3.058);scene.add(logo);
   for(const z of [-2.72,2.72]){const line=new THREE.Mesh(new THREE.BoxGeometry(9.8,.018,.018),brass);line.position.set(0,.465,z);scene.add(line)}
   
+  const pocketLeather=mat(0x090d0a,.72,.08),pocketEdge=mat(0x18221b,.42,.18);
   for(const [x,z] of pocketSpots){
-   const well=new THREE.Mesh(new THREE.CylinderGeometry(.22,.27,.12,40),black);well.position.set(x,.10,z);well.receiveShadow=true;scene.add(well);
-   const lip=new THREE.Mesh(new THREE.TorusGeometry(.255,.035,12,48),brass);lip.rotation.x=Math.PI/2;lip.position.set(x,.205,z);scene.add(lip);
-   const inner=new THREE.Mesh(new THREE.TorusGeometry(.195,.012,8,40),mat(0x20231e,.5));inner.rotation.x=Math.PI/2;inner.position.set(x,.21,z);scene.add(inner)
+   // Copo cônico sob o pano: a caçapa deixa de parecer apenas um disco preto.
+   const bowlGeo=new THREE.LatheGeometry([
+    new THREE.Vector2(.115,-.30),new THREE.Vector2(.145,-.25),
+    new THREE.Vector2(.18,-.16),new THREE.Vector2(.225,-.07),
+    new THREE.Vector2(.255,.015)
+   ],40);
+   const bowl=new THREE.Mesh(bowlGeo,pocketLeather);bowl.position.set(x,.105,z);bowl.receiveShadow=true;scene.add(bowl);
+   const well=new THREE.Mesh(new THREE.CylinderGeometry(.18,.13,.025,40),black);well.position.set(x,-.19,z);scene.add(well);
+   const outerLip=new THREE.Mesh(new THREE.TorusGeometry(.268,.045,14,48),pocketEdge);outerLip.rotation.x=Math.PI/2;outerLip.position.set(x,.205,z);outerLip.castShadow=true;scene.add(outerLip);
+   const lip=new THREE.Mesh(new THREE.TorusGeometry(.255,.018,10,48),brass);lip.rotation.x=Math.PI/2;lip.position.set(x,.218,z);scene.add(lip);
+   const inner=new THREE.Mesh(new THREE.TorusGeometry(.198,.012,8,40),pocketLeather);inner.rotation.x=Math.PI/2;inner.position.set(x,.219,z);scene.add(inner)
   }
   // Marcas discretas de mira na madeira
   for(const x of [-3.6,-2.4,-1.2,1.2,2.4,3.6])for(const z of [-2.82,2.82]){const dot=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),brass);dot.position.set(x,.47,z);scene.add(dot)}
