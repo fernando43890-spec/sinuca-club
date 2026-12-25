@@ -24,24 +24,17 @@ jobs:
       - name: Baixar código
         uses: actions/checkout@v4
 
-      - name: Validar JavaScript do jogo
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          import re
-          html = Path("index.html").read_text(encoding="utf-8")
-          scripts = list(re.finditer(r'<script(?P<attrs>[^>]*)>(?P<code>.*?)</script>', html, re.I | re.S))
-          if not scripts:
-              raise SystemExit("Nenhum script encontrado em index.html")
-          for i, match in enumerate(scripts):
-              is_module = bool(re.search(r'type\s*=\s*"module"', match.group("attrs"), re.I))
-              suffix = "mjs" if is_module else "js"
-              Path(f"/tmp/sinuca-inline-{i}.{suffix}").write_text(match.group("code"), encoding="utf-8")
-              print(f"Script {i}: validando como {suffix}")
-          PY
-          for file in /tmp/sinuca-inline-*; do
-            node --check "$file"
-          done
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Gerar site estático
+        run: npm run build
 
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
@@ -49,7 +42,7 @@ jobs:
       - name: Preparar arquivos do site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: dist
 
       - name: Publicar site
         id: deployment
@@ -61,8 +54,8 @@ jobs:
         run: |
           for attempt in $(seq 1 12); do
             if curl -fsSL "$PAGE_URL" -o /tmp/sinuca-publicado.html; then
-              if grep -q 'three.module.js' /tmp/sinuca-publicado.html && grep -q 'pool3d' /tmp/sinuca-publicado.html; then
-                echo "Página 3D publicada e acessível: $PAGE_URL"
+              if grep -q 'assets/index-' /tmp/sinuca-publicado.html && grep -q 'SINUCA CLUB' /tmp/sinuca-publicado.html; then
+                echo "Página publicada com bundles locais: $PAGE_URL"
                 exit 0
               fi
             fi
