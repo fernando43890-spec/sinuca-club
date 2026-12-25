@@ -332,6 +332,8 @@ const [THREE,{RoomEnvironment}]=modules;
    let moving=false;
    const friction=Math.pow(.994,dt*60),spinFriction=Math.pow(.975,dt*60),ballRadius=.17;
    for(const b of balls){
+    // Guarda a posição anterior para ordenar encaçapamentos pelo instante de cruzamento.
+    b.prevX=b.x;b.prevZ=b.z;
     b.x+=b.vx*dt;b.z+=b.vz*dt;
     b.vx*=friction;b.vz*=friction;
     if(b.spin){
@@ -390,10 +392,39 @@ const [THREE,{RoomEnvironment}]=modules;
     b.mesh.rotation.z-=b.vx*dt/ballRadius;b.mesh.rotation.y+=b.spin*dt*2.5;
    }
 
-  for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(pocketSpots.some(([x,z])=>Math.hypot(b.x-x,b.z-z)<.46)){
-   if(b.n===0){const spot=findFreeBallPosition(-2.25,0,b);if(spot){b.x=spot.x;b.z=spot.z}b.vx=b.vz=b.spin=0;b.mesh.position.set(b.x,.39,b.z);scratchPending=true;ballInHand=true}
-   else{balls.splice(i,1);pocketing.push({mesh:b.mesh,time:0});potted++;shotPots.push(b.n);if(b.n===8)eightPotted=true;document.getElementById('potted').textContent=potted}
-  }}
+  // Calcula o primeiro cruzamento do segmento percorrido com cada boca de caçapa.
+  // A ordem física do array não pode decidir qual bola foi encaçapada primeiro.
+  const captured=[];
+  for(const b of balls){
+   let firstT=Infinity;
+   for(const [px,pz] of pocketSpots){
+    const sx=b.prevX-px,sz=b.prevZ-pz,dx=b.x-b.prevX,dz=b.z-b.prevZ,r=.46;
+    const c=sx*sx+sz*sz-r*r;
+    if(c<=0){firstT=0;break}
+    const a=dx*dx+dz*dz;
+    if(a<1e-12)continue;
+    const bb=2*(sx*dx+sz*dz),disc=bb*bb-4*a*c;
+    if(disc<0)continue;
+    const t=(-bb-Math.sqrt(disc))/(2*a);
+    if(t>=0&&t<=1&&t<firstT)firstT=t;
+   }
+   if(firstT!==Infinity)captured.push({ball:b,t:firstT});
+  }
+  captured.sort((a,b)=>a.t-b.t);
+  for(const {ball:b} of captured){
+   if(b.n===0){
+    const spot=findFreeBallPosition(-2.25,0,b);
+    if(spot){b.x=spot.x;b.z=spot.z}
+    b.vx=b.vz=b.spin=0;b.mesh.position.set(b.x,.39,b.z);scratchPending=true;ballInHand=true;
+   }else{
+    const index=balls.indexOf(b);
+    if(index!==-1){
+     balls.splice(index,1);pocketing.push({mesh:b.mesh,time:0});potted++;shotPots.push(b.n);
+     if(b.n===8)eightPotted=true;
+     document.getElementById('potted').textContent=potted;
+    }
+   }
+  }
   if(!moving&&active){
    active=false;
    const shooter=currentPlayer;
@@ -444,13 +475,13 @@ const [THREE,{RoomEnvironment}]=modules;
   window.__SINUCACLUB_TEST__={
    snapshot,
    resolveShot,
-   setGameState({balls:nextBalls,groups:nextGroups={1:null,2:null},currentPlayer:player=1,shots:shotCount=0}){
+   setGameState({balls:nextBalls,groups:nextGroups={1:null,2:null},currentPlayer:player=1,shots:shotCount=0,firstContact:contact=null}){
     for(const b of balls){scene.remove(b.mesh);disposeBall(b)}
     for(const p of pocketing){scene.remove(p.mesh);disposeBall({mesh:p.mesh})}
     balls.length=0;pocketing.length=0;
     for(const item of nextBalls){addBall(item.n,item.x,item.z);Object.assign(balls.at(-1),item)}
-    groups={...nextGroups};currentPlayer=player;shots=shotCount;potted=0;
-    gameOver=false;ballInHand=false;firstContact=null;shotPots=[];eightPotted=false;
+    groups={...nextGroups};currentPlayer=player;shots=shotCount;potted=0;firstContact=contact;
+    gameOver=false;ballInHand=false;shotPots=[];eightPotted=false;
     shotOwnRemainingStart=0;scratchPending=false;shotRailHit=false;breakRailBalls.clear();
     active=false;aim=null;drag=false;dragPointerId=null;orbiting=false;
     orbitPointerId=null;activeTouches.clear();pinchDistance=0;

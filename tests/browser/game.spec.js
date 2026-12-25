@@ -314,3 +314,26 @@ test('side-spin slider applies spin to the cue ball at shot time', async ({ page
   expect(cueBall.spin).toBeGreaterThan(0);
   await expect(page.locator('#spinValue')).toHaveText('80');
 });
+
+
+test('the first ball to cross a pocket is used to assign open-table groups', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect.poll(() => page.evaluate(() => Boolean(window.__SINUCACLUB_TEST__))).toBe(true);
+  const state = await page.evaluate(() => {
+    const game = window.__SINUCACLUB_TEST__;
+    game.setGameState({
+      firstContact: 1,
+      balls: [
+        { n: 0, x: -2.25, z: 0, vx: 0, vz: 0 },
+        // Ball 1 is already just inside the pocket radius (crossing time zero).
+        { n: 1, x: -4.2, z: -2.4, vx: 0, vz: 0 },
+        // Ball 9 is later in the array but crosses the same pocket during this step.
+        { n: 9, x: -4.1, z: -2.4, vx: -20, vz: 0 },
+      ],
+    });
+    game.stepPhysics(2);
+    return game.snapshot();
+  });
+  expect(state.groups[1]).toBe('lisas');
+  expect(state.groups[2]).toBe('listradas');
+});
