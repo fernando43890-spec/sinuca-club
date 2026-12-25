@@ -159,8 +159,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
    const foot=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.08,24),brass);foot.position.set(x,-1.18,z);scene.add(foot);
   }
   // Bordas em madeira com friso metálico e borracha verde
-  block(10.1,.29,.34,wood,0,.31,-2.82,.055);block(10.1,.29,.34,wood,0,.31,2.82,.055);
-  block(.34,.29,5.45,wood,-5.02,.31,0,.055);block(.34,.29,5.45,wood,5.02,.31,0,.055);
+  for(const z of [-2.82,2.82]){block(4.03,.29,.34,wood,-2.335,.31,z,.055);block(4.03,.29,.34,wood,2.335,.31,z,.055)}
+  block(.34,.29,4.3,wood,-5.02,.31,0,.055);block(.34,.29,4.3,wood,5.02,.31,0,.055);
   for(const z of [-2.59,2.59]){block(4.03,.16,.12,rubber,-2.335,.34,z);block(4.03,.16,.12,rubber,2.335,.34,z)}block(.12,.16,4.3,rubber,-4.82,.34,0);block(.12,.16,4.3,rubber,4.82,.34,0);
   const plaqueGold=mat(0xc39151,.24,.72),plaqueDark=mat(0x111c15,.35,.25);
   block(2.05,.19,.045,plaqueGold,0,.31,3.015,.025);block(1.91,.135,.018,plaqueDark,0,.31,3.046,.015);
