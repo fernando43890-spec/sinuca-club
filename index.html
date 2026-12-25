@@ -221,7 +221,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
    targetMarker.position.set(endX,.225,endZ);targetMarker.visible=!!hitBall;
    if(powerFill)powerFill.style.width=(THREE.MathUtils.clamp(l/7.5,0,1)*100)+'%';
   }
-  let orbiting=false,orbitX=0,orbitY=0,dragPointerId=null;const activeTouches=new Map();let pinchDistance=0;
+  let orbiting=false,orbitX=0,orbitY=0,dragPointerId=null,orbitPointerId=null;const activeTouches=new Map();let pinchDistance=0;
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{
    if(e.pointerType==='touch'){
@@ -236,7 +236,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
      return
     }
    }
-   if(e.button===2||e.shiftKey){orbiting=true;orbitX=e.clientX;orbitY=e.clientY;canvas.setPointerCapture(e.pointerId);return}
+   if(e.button===2||e.shiftKey){drag=false;dragPointerId=null;aim=null;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';orbiting=true;orbitPointerId=e.pointerId;orbitX=e.clientX;orbitY=e.clientY;canvas.setPointerCapture(e.pointerId);return}
    if(active||gameOver)return;
    const p=point(e);if(!p)return;
    if(ballInHand){
@@ -250,6 +250,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   canvas.addEventListener('pointermove',e=>{
    if(e.pointerType==='touch'&&activeTouches.has(e.pointerId))activeTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
    if(orbiting){
+    if(orbitPointerId!==null&&e.pointerId!==orbitPointerId)return;
     if(activeTouches.size>=2){
      const pts=[...activeTouches.values()],a=pts[0],b=pts[1],cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,dist=Math.hypot(a.x-b.x,a.y-b.y);
      orbitBy(cx-orbitX,cy-orbitY);
@@ -263,6 +264,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   });
   canvas.addEventListener('pointerup',e=>{
    if(e.pointerType==='touch')activeTouches.delete(e.pointerId);
+   if(orbiting&&orbitPointerId!==null){if(e.pointerId===orbitPointerId){orbiting=false;orbitPointerId=null}return}
    if(orbiting){
     const pts=[...activeTouches.values()];
     if(pts.length>=2){orbitX=(pts[0].x+pts[1].x)/2;orbitY=(pts[0].y+pts[1].y)/2;pinchDistance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)}
@@ -273,10 +275,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
    if(drag&&e.pointerId===dragPointerId){drag=false;dragPointerId=null;strike()}
   });
   canvas.addEventListener('pointercancel',()=>{
-   activeTouches.clear();orbiting=false;pinchDistance=0;drag=false;dragPointerId=null;aim=null;
+   activeTouches.clear();orbiting=false;orbitPointerId=null;pinchDistance=0;drag=false;dragPointerId=null;aim=null;
    cue.visible=false;aimLine.visible=false;targetMarker.visible=false;
    if(powerFill)powerFill.style.width='0%'
   });
+  canvas.addEventListener('lostpointercapture',e=>{if(e.pointerId===dragPointerId){drag=false;dragPointerId=null;aim=null;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%'}if(e.pointerId===orbitPointerId){orbiting=false;orbitPointerId=null}});
   function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim||gameOver)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);aim=null;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';if(l<.08){cue.visible=false;return}firstContact=null;shotPots=[];eightPotted=false;scratchPending=false;shotRailHit=false;breakRailBalls.clear();cueDir.set(dx/l,0,dz/l);cueStart.copy(cue.position);cueJab=.095;cue.visible=true;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='JOGADOR '+currentPlayer+' • TACANDO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
   function physics(dt){
    let moving=false;
