@@ -196,7 +196,7 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
   }
   const colors={1:0xf4d33e,2:0x2878d0,3:0xd94a43,4:0x612b9b,5:0xe98528,6:0x269b61,7:0x8b2634,8:0x101010,9:0xf4d33e,10:0x2878d0,11:0xd94a43,12:0x612b9b,13:0xe98528,14:0x269b61,15:0x8b2634};
   const balls=[],pocketing=[],ballGeo=new THREE.SphereGeometry(.17,36,28);
-  let currentPlayer=1,groups={1:null,2:null},firstContact=null,shotPots=[],eightPotted=false,gameOver=false,ballInHand=false,shotOwnRemainingStart=0,sideSpin=0;let breakRailBalls=new Set();
+  let currentPlayer=1,groups={1:null,2:null},firstContact=null,shotPots=[],firstGroupPottedBall=null,eightPotted=false,gameOver=false,ballInHand=false,shotOwnRemainingStart=0,sideSpin=0;let breakRailBalls=new Set();
   function disposeBall(b){if(!b?.mesh)return;b.mesh.traverse(o=>{if(o.geometry&&o.geometry!==ballGeo&&!o.isSprite)o.geometry.dispose();if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.map)m.map.dispose();m.dispose()}}});}
   function addBall(n,x,z){
    const color=colors[n]??0xf8f5e9,base=new THREE.MeshPhysicalMaterial({color:n>=9?0xf7f3e8:color,roughness:.14,metalness:.015,clearcoat:1,clearcoatRoughness:.06});
@@ -205,7 +205,7 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
    if(n>0){const label=document.createElement('canvas');label.width=128;label.height=128;const cx=label.getContext('2d');cx.fillStyle='#f8f7ef';cx.beginPath();cx.arc(64,64,59,0,Math.PI*2);cx.fill();cx.fillStyle='#161b17';cx.font='bold 75px Arial';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(n,64,67);const tex=new THREE.CanvasTexture(label);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(.125,.125,1);sprite.position.set(0,.168,0);mesh.add(sprite)}
    balls.push({n,mesh,x,z,vx:0,vz:0,spin:0})
   }
-  function rack(){for(const p of pocketing){scene.remove(p.mesh);disposeBall({mesh:p.mesh})}pocketing.length=0;for(const b of balls){scene.remove(b.mesh);disposeBall(b)}balls.length=0;breakRailBalls.clear();addBall(0,-2.25,0);const order=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15];let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const n=order[k++];addBall(n,1.65+row*.35,(col-row/2)*.36)}currentPlayer=1;groups={1:null,2:null};firstContact=null;shotPots=[];eightPotted=false;gameOver=false;ballInHand=false}
+  function rack(){for(const p of pocketing){scene.remove(p.mesh);disposeBall({mesh:p.mesh})}pocketing.length=0;for(const b of balls){scene.remove(b.mesh);disposeBall(b)}balls.length=0;breakRailBalls.clear();addBall(0,-2.25,0);const order=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15];let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const n=order[k++];addBall(n,1.65+row*.35,(col-row/2)*.36)}currentPlayer=1;groups={1:null,2:null};firstContact=null;shotPots=[];firstGroupPottedBall=null;eightPotted=false;gameOver=false;ballInHand=false}
   rack();
   const aimLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xd9ffe7,dashSize:.12,gapSize:.09,transparent:true,opacity:.9}));aimLine.visible=false;scene.add(aimLine);
   const targetMarker=new THREE.Mesh(new THREE.TorusGeometry(.20,.018,8,36),mat(0xd8ffe8,.3,.15));targetMarker.rotation.x=Math.PI/2;targetMarker.visible=false;scene.add(targetMarker);
@@ -294,12 +294,13 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
     else{orbiting=false;pinchDistance=0}
    }
   });
-  function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim||gameOver)return;const own=groups[currentPlayer];shotOwnRemainingStart=own===null?0:balls.filter(v=>own==='lisas'?v.n>=1&&v.n<=7:v.n>=9&&v.n<=15).length;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);aim=null;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';if(l<.08){cue.visible=false;return}firstContact=null;shotPots=[];eightPotted=false;scratchPending=false;shotRailHit=false;breakRailBalls.clear();cueDir.set(dx/l,0,dz/l);cueStart.copy(cue.position);cueJab=.095;cue.visible=true;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;b.spin=sideSpin/100*force*.9;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='JOGADOR '+currentPlayer+' • TACANDO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
+  function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim||gameOver)return;const own=groups[currentPlayer];shotOwnRemainingStart=own===null?0:balls.filter(v=>own==='lisas'?v.n>=1&&v.n<=7:v.n>=9&&v.n<=15).length;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);aim=null;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';if(l<.08){cue.visible=false;return}firstContact=null;shotPots=[];firstGroupPottedBall=null;eightPotted=false;scratchPending=false;shotRailHit=false;breakRailBalls.clear();cueDir.set(dx/l,0,dz/l);cueStart.copy(cue.position);cueJab=.095;cue.visible=true;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;b.spin=sideSpin/100*force*.9;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='JOGADOR '+currentPlayer+' • TACANDO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
   function physics(dt){
    let moving=false;
    const friction=Math.pow(.994,dt*60),spinFriction=Math.pow(.975,dt*60),ballRadius=.17;
    for(let i=0;i<balls.length;i++){
     const b=balls[i];
+    b.prevX=b.x;b.prevZ=b.z;
     b.x+=b.vx*dt;b.z+=b.vz*dt;
     b.vx*=friction;b.vz*=friction;if(b.spin){const curve=b.spin*.055*dt;b.vx+=-b.vz*curve;b.vz+=b.vx*curve;b.spin*=spinFriction;if(Math.abs(b.spin)<.004)b.spin=0;}
     if(Math.hypot(b.vx,b.vz)>.018||Math.abs(b.spin)>.02)moving=true;else b.vx=b.vz=0;
@@ -313,8 +314,9 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
     if(b.z>  2.42&&!cornerMouth&&!sideMouth){b.z= 2.42;b.vz=-Math.abs(b.vz)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
     for(let j=i+1;j<balls.length;j++){
      const o=balls[j],dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz),min=ballRadius*2;
-     if(d>0&&d<min){
-      const nx=dx/d,nz=dz/d,overlap=min-d;
+     if(d<min){
+      // Sobreposição exata recebe uma normal determinística para nunca dividir por zero.
+      const nx=d>1e-8?dx/d:1,nz=d>1e-8?dz/d:0,overlap=min-d;
       // Separa as esferas sem alterar a velocidade quando já estão se afastando.
       b.x-=nx*overlap*.5;b.z-=nz*overlap*.5;
       o.x+=nx*overlap*.5;o.z+=nz*overlap*.5;
@@ -338,10 +340,29 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
    }
 
   let scratch=false;
-  for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(pocketSpots.some(([x,z])=>Math.hypot(b.x-x,b.z-z)<.41)){
+  // Ordena as bolas pelo instante estimado em que cruzam a borda da caçapa
+  // neste passo físico, evitando depender da ordem inversa do array.
+  const captured=[];
+  for(const b of balls){
+   let firstT=Infinity;
+   for(const [px,pz] of pocketSpots){
+    const sx=b.prevX-px,sz=b.prevZ-pz,dx=b.x-b.prevX,dz=b.z-b.prevZ,r=.41;
+    const c=sx*sx+sz*sz-r*r;
+    if(c<=0){firstT=0;break}
+    const a=dx*dx+dz*dz;
+    if(a<1e-12)continue;
+    const bb=2*(sx*dx+sz*dz),disc=bb*bb-4*a*c;
+    if(disc<0)continue;
+    const t=(-bb-Math.sqrt(disc))/(2*a);
+    if(t>=0&&t<=1&&t<firstT)firstT=t;
+   }
+   if(firstT!==Infinity)captured.push({ball:b,t:firstT});
+  }
+  captured.sort((a,b)=>a.t-b.t);
+  for(const {ball:b} of captured){
    if(b.n===0){b.x=-2.25;b.z=0;b.vx=b.vz=0;b.mesh.position.set(b.x,.39,b.z);scratch=true;scratchPending=true;ballInHand=true}
-   else{balls.splice(i,1);pocketing.push({mesh:b.mesh,time:0});potted++;shotPots.push(b.n);if(b.n===8)eightPotted=true;document.getElementById('potted').textContent=potted}
-  }}
+   else{const idx=balls.indexOf(b);if(idx!==-1){balls.splice(idx,1);pocketing.push({mesh:b.mesh,time:0});potted++;shotPots.push(b.n);if(b.n!==8&&firstGroupPottedBall===null)firstGroupPottedBall=b.n;if(b.n===8)eightPotted=true;document.getElementById('potted').textContent=potted}}
+  }
   if(!moving&&active){
    active=false;
    const shooter=currentPlayer;
@@ -368,8 +389,8 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
     if(!won)currentPlayer=shooter===1?2:1;
    }else{
     if(!foul&&!isBreak&&groups[shooter]===null){
-     const firstGroupBall=shotPots.find(n=>n>=1&&n<=15&&n!==8);
-     if(firstGroupBall!==undefined){
+     const firstGroupBall=firstGroupPottedBall;
+     if(firstGroupBall!==null){
       groups[shooter]=firstGroupBall<=7?'lisas':'listradas';
       groups[shooter===1?2:1]=firstGroupBall<=7?'listradas':'lisas';
      }
