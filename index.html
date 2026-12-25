@@ -235,14 +235,14 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     b.x+=b.vx*dt;b.z+=b.vz*dt;
     b.vx*=friction;b.vz*=friction;
     if(Math.hypot(b.vx,b.vz)>.018)moving=true;else b.vx=b.vz=0;
-    const nearPocket=pocketSpots.some(([px,pz])=>Math.hypot(b.x-px,b.z-pz)<.39);
-    if(!nearPocket){
-     const minX=-4.65,maxX=4.65,minZ=-2.42,maxZ=2.42;
-     if(b.x<minX){b.x=minX;b.vx=Math.abs(b.vx)*.88}
-     if(b.x>maxX){b.x=maxX;b.vx=-Math.abs(b.vx)*.88}
-     if(b.z<minZ){b.z=minZ;b.vz=Math.abs(b.vz)*.88}
-     if(b.z>maxZ){b.z=maxZ;b.vz=-Math.abs(b.vz)*.88}
-    }
+    // Trilhos com aberturas reais nas seis caçapas: a bola só atravessa a borda
+    // quando está alinhada com a boca de uma caçapa; fora dela, rebate no cushion.
+    const cornerMouth=Math.abs(b.x)>4.22&&Math.abs(b.z)>2.02;
+    const sideMouth=Math.abs(b.x)<.43&&Math.abs(b.z)>2.02;
+    if(b.x< -4.65&&!cornerMouth){b.x=-4.65;b.vx=Math.abs(b.vx)*.91}
+    if(b.x>  4.65&&!cornerMouth){b.x= 4.65;b.vx=-Math.abs(b.vx)*.91}
+    if(b.z< -2.42&&!cornerMouth&&!sideMouth){b.z=-2.42;b.vz=Math.abs(b.vz)*.91}
+    if(b.z>  2.42&&!cornerMouth&&!sideMouth){b.z= 2.42;b.vz=-Math.abs(b.vz)*.91}
     for(let j=i+1;j<balls.length;j++){
      const o=balls[j],dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz),min=ballRadius*2;
      if(d>0&&d<min){
@@ -260,7 +260,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
        const grip=THREE.MathUtils.clamp(tangent*.018,-.012,.012);
        b.vx+=grip*tx;b.vz+=grip*tz;o.vx-=grip*tx;o.vz-=grip*tz;
       }
-      moving=true;
+       moving=true;
+      }
      }
     }
     b.mesh.position.set(b.x,.39,b.z);
@@ -286,7 +287,21 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   document.getElementById('rotateLeft').onclick=()=>orbitBy(-90,0);document.getElementById('rotateRight').onclick=()=>orbitBy(90,0);
   function resize(){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<700?1.35:1.7));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
  if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);resize();
- const clock=new THREE.Clock();function loop(){requestAnimationFrame(loop);const frameDt=Math.min(clock.getDelta(),.04);if(active){const steps=2,dt=frameDt/steps;for(let step=0;step<steps&&active;step++)physics(dt)}if(cueJab>0){const t=1-cueJab/.095;cue.position.copy(cueStart).addScaledVector(cueDir,.13*t);cueJab-=frameDt;if(cueJab<=0){cueJab=0;cue.visible=false}}for(let i=pocketing.length-1;i>=0;i--){const p=pocketing[i];p.time+=frameDt;const scale=Math.max(.03,1-p.time/.28);p.mesh.scale.setScalar(scale);p.mesh.position.y=.39-p.time*1.5;if(p.time>=.28){scene.remove(p.mesh);pocketing.splice(i,1)}}renderer.render(scene,camera)}loop();
+ const clock=new THREE.Clock();let physicsAccumulator=0;const fixedStep=1/120;
+ function loop(){
+  requestAnimationFrame(loop);
+  const frameDt=Math.min(clock.getDelta(),.05);
+  if(active){
+   physicsAccumulator=Math.min(physicsAccumulator+frameDt,.1);
+   let count=0;
+   while(physicsAccumulator>=fixedStep&&active&&count<8){physics(fixedStep);physicsAccumulator-=fixedStep;count++}
+   if(count===8&&physicsAccumulator>=fixedStep)physicsAccumulator=0;
+  }else physicsAccumulator=0;
+  if(cueJab>0){const t=1-cueJab/.095;cue.position.copy(cueStart).addScaledVector(cueDir,.13*t);cueJab-=frameDt;if(cueJab<=0){cueJab=0;cue.visible=false}}
+  for(let i=pocketing.length-1;i>=0;i--){const p=pocketing[i];p.time+=frameDt;const scale=Math.max(.03,1-p.time/.28);p.mesh.scale.setScalar(scale);p.mesh.position.y=.39-p.time*1.5;if(p.time>=.28){scene.remove(p.mesh);pocketing.splice(i,1)}}
+  renderer.render(scene,camera)
+ }
+ loop();
  }catch(err){console.error('Falha ao iniciar mesa 3D:',err);canvas.style.display='none';original.style.display='block';}
 })();
 </script>
