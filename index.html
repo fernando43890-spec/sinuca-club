@@ -481,7 +481,7 @@ const [THREE,{RoomEnvironment}]=modules;
     balls.length=0;pocketing.length=0;
     for(const item of nextBalls){addBall(item.n,item.x,item.z);Object.assign(balls.at(-1),item)}
     groups={...nextGroups};currentPlayer=player;shots=shotCount;potted=0;firstContact=contact;
-    gameOver=false;ballInHand=false;firstContact=null;shotPots=[];eightPotted=false;
+    gameOver=false;ballInHand=false;shotPots=[];eightPotted=false;
     shotOwnRemainingStart=0;scratchPending=false;shotRailHit=false;breakRailBalls.clear();
     active=false;aim=null;drag=false;dragPointerId=null;orbiting=false;
     orbitPointerId=null;activeTouches.clear();pinchDistance=0;
