@@ -81,6 +81,9 @@ canvas{border:7px solid #704a2a;box-shadow:0 18px 35px #0008,0 0 0 2px #c2945b55
 .match-center strong{display:block;font-size:16px;letter-spacing:.22em;color:#f2d18b}
 .match-center small{font-size:8px;letter-spacing:.16em;color:#92aa9b}
 @media(max-width:560px){.match-strip{padding:10px 9px;gap:5px}.match-avatar{width:30px;height:30px;font-size:11px}.match-player{gap:6px}.match-player strong{font-size:9px}.match-player small{font-size:7px;letter-spacing:.06em}.match-center{padding:0 7px}.match-center strong{font-size:12px}.match-center small{font-size:7px}}
+
+.camera-zoom{display:flex;gap:6px}.camera-zoom .btn{min-width:38px;padding:8px 11px;font-size:17px;line-height:1}
+@media(max-width:560px){.camera-zoom{margin-left:auto}.camera-zoom .btn{min-width:36px}}
 </style>
 </head>
 <body><div class="shell">
@@ -95,7 +98,7 @@ canvas{border:7px solid #704a2a;box-shadow:0 18px 35px #0008,0 0 0 2px #c2945b55
  <div class="match-player match-right"><div class="match-avatar gold">15</div><div><strong>RACK COMPLETO</strong><small>15 BOLAS + BRANCA</small></div><span class="live-dot"></span></div>
 </div>
 <div class="table-wrap"><canvas id="pool" width="1000" height="560" aria-label="Mesa de sinuca interativa"></canvas></div>
-<div class="table-controls"><div class="hint" id="hint">Arraste a partir da bola branca para mirar. Solte para definir a força.</div><div class="shot-power"><span>FORÇA DA TACADA</span><div class="power-track"><i id="powerFill"></i></div></div><div class="actions"><button class="btn" id="reset">↻ Reiniciar</button><button class="btn primary" id="shoot">Dar tacada</button></div></div></section>
+<div class="table-controls"><div class="hint" id="hint">Arraste a partir da bola branca para mirar. Solte para definir a força.</div><div class="shot-power"><span>FORÇA DA TACADA</span><div class="power-track"><i id="powerFill"></i></div></div><div class="camera-zoom"><button class="btn" id="zoomOut" aria-label="Afastar câmera">−</button><button class="btn" id="zoomIn" aria-label="Aproximar câmera">+</button></div><div class="actions"><button class="btn" id="reset">↻ Reiniciar</button><button class="btn primary" id="shoot">Dar tacada</button></div></div></section>
 <aside class="side"><section class="panel"><div class="panel-head"><div><h2>Seu desempenho</h2><div class="sub">Estatísticas deste treino</div></div><span class="pill">TREINO</span></div><div class="stat-grid"><div class="stat"><strong id="shots">0</strong><span>Tacadas</span></div><div class="stat"><strong id="potted">0</strong><span>Bolas encaçapadas</span></div><div class="stat"><strong>—</strong><span>Vitórias online</span></div><div class="stat"><strong>—</strong><span>Posição no ranking</span></div></div></section>
 <section class="panel"><div class="panel-head"><div><h2>Salas em destaque</h2><div class="sub">Prévia da comunidade</div></div><button class="ghost" id="allRooms">Ver todas →</button></div><div class="room-list"><div class="room"><div><strong>Partida rápida</strong><small>1 contra 1 · iniciante</small></div><span class="pill">EM BREVE</span></div><div class="room"><div><strong>Mesa dos veteranos</strong><small>1 contra 1 · avançado</small></div><span class="pill">EM BREVE</span></div><div class="room"><div><strong>Sala privada</strong><small>Convide um amigo</small></div><span class="pill">EM BREVE</span></div></div></section></aside></main>
 <section class="bottom"><article class="panel feature"><div class="feature-icon">🎯</div><strong>Mira e controle</strong><p>Treine o ângulo e a força de cada tacada na mesa interativa.</p></article><article class="panel feature"><div class="feature-icon">🏆</div><strong>Ranking competitivo</strong><p>Classificação e temporadas serão ativadas com o modo online.</p></article><article class="panel feature"><div class="feature-icon">🤝</div><strong>Jogue com amigos</strong><p>Salas privadas e partidas online estão no próximo estágio.</p></article></section>
@@ -114,7 +117,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
  canvas.id='pool3d';canvas.setAttribute('aria-label','Mesa 3D de sinuca 8 Ball');if(!canvas.parentElement)host.appendChild(canvas);
  try{
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x07110c);scene.fog=new THREE.Fog(0x07110c,15,32);
-  const camera=new THREE.PerspectiveCamera(29,1,.1,100);camera.position.set(0,8.6,9.7);camera.lookAt(0,.1,0);
+  const camera=new THREE.PerspectiveCamera(29,1,.1,100);camera.position.set(0,8.6,9.7);const cameraTarget=new THREE.Vector3(0,.1,0);camera.lookAt(cameraTarget);let cameraRadius=camera.position.distanceTo(cameraTarget);
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});original.style.display='none';
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
   scene.add(new THREE.HemisphereLight(0xdfffea,0x24150c,2.0));
@@ -207,7 +210,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
  }
  document.getElementById('reset').onclick=()=>{shots=potted=0;active=false;aim=null;cueJab=0;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';document.getElementById('shots').textContent='0';document.getElementById('potted').textContent='0';document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Arraste na mesa para mirar e solte para tacar.';rack()};
  document.getElementById('shoot').onclick=()=>{if(aim)strike();else document.getElementById('hint').textContent='Arraste na mesa para mirar antes de tacar.'};
- function resize(){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+ function zoomBy(delta){cameraRadius=THREE.MathUtils.clamp(cameraRadius+delta,10.8,18);const direction=camera.position.clone().sub(cameraTarget).normalize();camera.position.copy(cameraTarget).addScaledVector(direction,cameraRadius);camera.lookAt(cameraTarget)}
+  canvas.addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY>0?.65:-.65)},{passive:false});
+  document.getElementById('zoomIn').onclick=()=>zoomBy(-.75);document.getElementById('zoomOut').onclick=()=>zoomBy(.75);
+  function resize(){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
  if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);resize();
  function loop(){requestAnimationFrame(loop);if(active)physics();if(cueJab>0){const t=1-cueJab/.095;cue.position.copy(cueStart).addScaledVector(cueDir,.13*t);cueJab-=.016;if(cueJab<=0){cueJab=0;cue.visible=false}}for(let i=pocketing.length-1;i>=0;i--){const p=pocketing[i];p.time+=.016;const scale=Math.max(.03,1-p.time/.28);p.mesh.scale.setScalar(scale);p.mesh.position.y=.39-p.time*1.5;if(p.time>=.28){scene.remove(p.mesh);pocketing.splice(i,1)}}renderer.render(scene,camera)}loop();
  }catch(err){console.error('Falha ao iniciar mesa 3D:',err);canvas.style.display='none';original.style.display='block';}
