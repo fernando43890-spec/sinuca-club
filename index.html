@@ -63,6 +63,11 @@ canvas{border:7px solid #704a2a;box-shadow:0 18px 35px #0008,0 0 0 2px #c2945b55
 .table-wrap{background:radial-gradient(ellipse at 50% 32%,#315b40 0,#152e20 55%,#07120c 100%);overflow:hidden}
 #pool3d{display:block;width:100%;height:auto;aspect-ratio:16/9;min-height:260px;border-radius:15px;box-shadow:0 28px 48px #000b,0 0 0 2px #c99a5c,0 0 0 8px #4b2d1b,0 0 0 10px #d0a36a55}
 @media(max-width:560px){#pool3d{min-height:210px;border-radius:10px}}
+
+.shot-power{display:flex;align-items:center;gap:10px;min-width:190px;color:#9bb7a5;font-size:9px;font-weight:900;letter-spacing:.12em}
+.power-track{height:7px;flex:1;min-width:80px;background:#1c3024;border:1px solid #35543d;border-radius:99px;overflow:hidden}
+.power-track i{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#36d982,#f4c86a,#ff785f);box-shadow:0 0 12px #35df8b66;transition:width .06s}
+@media(max-width:560px){.shot-power{width:100%;order:0}.table-controls .actions{width:100%}.table-controls .actions .btn{flex:1}}
 </style>
 </head>
 <body><div class="shell">
@@ -72,7 +77,7 @@ canvas{border:7px solid #704a2a;box-shadow:0 18px 35px #0008,0 0 0 2px #c2945b55
 <section class="hero"><div><div class="eyebrow">◆ A SUA PRÓXIMA PARTIDA COMEÇA AQUI</div><h1>Respeite a mesa.<br>Domine o jogo.</h1><p>Entre na mesa, ajuste a mira e mostre sua habilidade. Treine suas tacadas e prepare-se para desafiar a comunidade.</p></div><div class="online">● ARENA · MODO TREINO</div></section>
 <main class="layout"><section class="panel"><div class="panel-head"><div><h2>Mesa de treino</h2><div class="sub">MESA CLÁSSICA · 8 BALL</div></div><span class="pill" id="turnLabel">SUA VEZ</span></div>
 <div class="table-wrap"><canvas id="pool" width="1000" height="560" aria-label="Mesa de sinuca interativa"></canvas></div>
-<div class="table-controls"><div class="hint" id="hint">Arraste a partir da bola branca para mirar. Solte para definir a força.</div><div class="actions"><button class="btn" id="reset">↻ Reiniciar</button><button class="btn primary" id="shoot">Dar tacada</button></div></div></section>
+<div class="table-controls"><div class="hint" id="hint">Arraste a partir da bola branca para mirar. Solte para definir a força.</div><div class="shot-power"><span>FORÇA DA TACADA</span><div class="power-track"><i id="powerFill"></i></div></div><div class="actions"><button class="btn" id="reset">↻ Reiniciar</button><button class="btn primary" id="shoot">Dar tacada</button></div></div></section>
 <aside class="side"><section class="panel"><div class="panel-head"><div><h2>Seu desempenho</h2><div class="sub">Estatísticas deste treino</div></div><span class="pill">TREINO</span></div><div class="stat-grid"><div class="stat"><strong id="shots">0</strong><span>Tacadas</span></div><div class="stat"><strong id="potted">0</strong><span>Bolas encaçapadas</span></div><div class="stat"><strong>—</strong><span>Vitórias online</span></div><div class="stat"><strong>—</strong><span>Posição no ranking</span></div></div></section>
 <section class="panel"><div class="panel-head"><div><h2>Salas em destaque</h2><div class="sub">Prévia da comunidade</div></div><button class="ghost" id="allRooms">Ver todas →</button></div><div class="room-list"><div class="room"><div><strong>Partida rápida</strong><small>1 contra 1 · iniciante</small></div><span class="pill">EM BREVE</span></div><div class="room"><div><strong>Mesa dos veteranos</strong><small>1 contra 1 · avançado</small></div><span class="pill">EM BREVE</span></div><div class="room"><div><strong>Sala privada</strong><small>Convide um amigo</small></div><span class="pill">EM BREVE</span></div></div></section></aside></main>
 <section class="bottom"><article class="panel feature"><div class="feature-icon">🎯</div><strong>Mira e controle</strong><p>Treine o ângulo e a força de cada tacada na mesa interativa.</p></article><article class="panel feature"><div class="feature-icon">🏆</div><strong>Ranking competitivo</strong><p>Classificação e temporadas serão ativadas com o modo online.</p></article><article class="panel feature"><div class="feature-icon">🤝</div><strong>Jogue com amigos</strong><p>Salas privadas e partidas online estão no próximo estágio.</p></article></section>
@@ -149,18 +154,26 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   }
   function rack(){for(const b of balls)scene.remove(b.mesh);balls.length=0;addBall(0,-2.25,0);const order=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15];let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const n=order[k++];addBall(n,1.65+row*.35,(col-row/2)*.36)}}
   rack();
+  const aimLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xd9ffe7,dashSize:.12,gapSize:.09,transparent:true,opacity:.9}));aimLine.visible=false;scene.add(aimLine);
+  const targetMarker=new THREE.Mesh(new THREE.TorusGeometry(.20,.018,8,36),mat(0xd8ffe8,.3,.15));targetMarker.rotation.x=Math.PI/2;targetMarker.visible=false;scene.add(targetMarker);
   const cue=new THREE.Group();const cueShaft=new THREE.Mesh(new THREE.CylinderGeometry(.018,.038,3.3,20),mat(0xb9824c,.27));cueShaft.castShadow=true;cue.add(cueShaft);
   const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.021,.021,.07,16),mat(0xe9dfc8,.22));ferrule.position.y=1.58;cue.add(ferrule);
   const cueTip=new THREE.Mesh(new THREE.CylinderGeometry(.019,.019,.055,16),mat(0x30231b,.45));cueTip.position.y=1.64;cue.add(cueTip);
   const grip=new THREE.Mesh(new THREE.CylinderGeometry(.039,.039,.52,20),mat(0x241b16,.58));grip.position.y=-1.12;cue.add(grip);cue.visible=false;scene.add(cue);
-  let aim=null,drag=false,shots=0,potted=0,active=false;const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.39),hit=new THREE.Vector3();
+  let aim=null,drag=false,shots=0,potted=0,active=false;const powerFill=document.getElementById('powerFill');const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.39),hit=new THREE.Vector3();
   function point(e){const r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera);return ray.ray.intersectPlane(groundPlane,hit)?{x:hit.x,z:hit.z}:null}
-  function showCue(){const b=balls.find(v=>v.n===0);if(!b||!aim)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz)||1;cue.visible=true;cue.position.set(b.x-dx/l*1.75,.42,b.z-dz/l*1.75);cue.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/l,0,dz/l))}
+  function showCue(){const b=balls.find(v=>v.n===0);if(!b||!aim)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l;cue.visible=true;cue.position.set(b.x-ux*1.75,.42,b.z-uz*1.75);cue.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(ux,0,uz));
+   let best=8.5,hitBall=null;for(const o of balls){if(o.n===0)continue;const rx=o.x-b.x,rz=o.z-b.z,proj=rx*ux+rz*uz,side=Math.abs(rx*uz-rz*ux);if(proj>.18&&side<.34&&proj<best){best=proj;hitBall=o}}
+   const endX=hitBall?b.x+ux*best:THREE.MathUtils.clamp(b.x+ux*best,-4.7,4.7),endZ=hitBall?b.z+uz*best:THREE.MathUtils.clamp(b.z+uz*best,-2.5,2.5);
+   aimLine.geometry.dispose();aimLine.geometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(b.x,.225,b.z),new THREE.Vector3(endX,.225,endZ)]);aimLine.computeLineDistances();aimLine.visible=true;
+   targetMarker.position.set(endX,.235,endZ);targetMarker.visible=!!hitBall;
+   if(powerFill)powerFill.style.width=(THREE.MathUtils.clamp(l/7.5,0,1)*100)+'%';
+  }
   canvas.addEventListener('pointerdown',e=>{if(active)return;const p=point(e);if(p){aim=p;drag=true;canvas.setPointerCapture(e.pointerId);showCue()}});
   canvas.addEventListener('pointermove',e=>{if(drag){aim=point(e);showCue()}});
   canvas.addEventListener('pointerup',()=>{if(drag){drag=false;strike()}});
-  canvas.addEventListener('pointercancel',()=>{drag=false;cue.visible=false});
-  function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);aim=null;cue.visible=false;if(l<.08)return;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='BOLAS EM MOVIMENTO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
+  canvas.addEventListener('pointercancel',()=>{drag=false;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%'});
+  function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);aim=null;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';if(l<.08)return;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='BOLAS EM MOVIMENTO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
   function physics(){let moving=false;for(let i=0;i<balls.length;i++){const b=balls[i];b.x+=b.vx*.016;b.z+=b.vz*.016;b.vx*=.991;b.vz*=.991;if(Math.hypot(b.vx,b.vz)>.025)moving=true;else b.vx=b.vz=0;
    const nearPocket=pocketSpots.some(([px,pz])=>Math.hypot(b.x-px,b.z-pz)<.38);
    if(!nearPocket){if(b.x< -4.65||b.x>4.65){b.vx*=-.82;b.x=THREE.MathUtils.clamp(b.x,-4.65,4.65)}if(b.z< -2.42||b.z>2.42){b.vz*=-.82;b.z=THREE.MathUtils.clamp(b.z,-2.42,2.42)}}
@@ -170,7 +183,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.n!==0&&pocketSpots.some(([x,z])=>Math.hypot(b.x-x,b.z-z)<.36)){scene.remove(b.mesh);balls.splice(i,1);potted++;document.getElementById('potted').textContent=potted}}
   if(!moving&&active){active=false;document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Arraste na mesa para mirar e solte para tacar.'}
  }
- document.getElementById('reset').onclick=()=>{shots=potted=0;active=false;aim=null;cue.visible=false;document.getElementById('shots').textContent='0';document.getElementById('potted').textContent='0';document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Arraste na mesa para mirar e solte para tacar.';rack()};
+ document.getElementById('reset').onclick=()=>{shots=potted=0;active=false;aim=null;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';document.getElementById('shots').textContent='0';document.getElementById('potted').textContent='0';document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Arraste na mesa para mirar e solte para tacar.';rack()};
  document.getElementById('shoot').onclick=()=>{if(aim)strike();else document.getElementById('hint').textContent='Arraste na mesa para mirar antes de tacar.'};
  function resize(){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
  if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);resize();
