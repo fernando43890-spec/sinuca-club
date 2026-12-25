@@ -168,7 +168,9 @@ const [THREE,{RoomEnvironment}]=modules;
   block(10.85,.52,6.45,wood,0,-.28,0,.08);block(10.45,.24,6.05,brass,0,-.01,0,.04);
   const clothShape=new THREE.Shape();clothShape.moveTo(-4.925,-2.675);clothShape.lineTo(4.925,-2.675);clothShape.lineTo(4.925,2.675);clothShape.lineTo(-4.925,2.675);clothShape.closePath();
   const pocketSpots=[[-4.65,-2.40],[0,-2.42],[4.65,-2.40],[-4.65,2.40],[0,2.42],[4.65,2.40]];
-  for(const [px,pz] of pocketSpots){const hole=new THREE.Path();hole.absarc(px,pz,.24,0,Math.PI*2,true);clothShape.holes.push(hole)}
+  // A abertura física do trilho usa exatamente a mesma região da captura.
+  function inPocketMouth(x,z){return pocketSpots.some(([px,pz])=>Math.hypot(x-px,z-pz)<.46)}
+  for(const [px,pz] of pocketSpots){const hole=new THREE.Path();hole.absarc(px,pz,.42,0,Math.PI*2,true);clothShape.holes.push(hole)}
   const clothGeo=new THREE.ExtrudeGeometry(clothShape,{depth:.10,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.012,bevelThickness:.012});clothGeo.rotateX(-Math.PI/2);
   const clothMesh=new THREE.Mesh(clothGeo,felt);clothMesh.position.y=.11;clothMesh.receiveShadow=true;clothMesh.castShadow=true;scene.add(clothMesh);
   for(const x of [-4.35,4.35])for(const z of [-2.25,2.25]){
@@ -181,6 +183,8 @@ const [THREE,{RoomEnvironment}]=modules;
   for(const x of [-5.02,5.02])for(const z of [-1.25,1.25])block(.34,.29,1.60,wood,x,.31,z,.055);
   for(const z of [-2.59,2.59]){block(4.03,.16,.12,rubber,-2.335,.34,z);block(4.03,.16,.12,rubber,2.335,.34,z)}
   for(const x of [-4.82,4.82])for(const z of [-1.25,1.25])block(.12,.16,1.60,rubber,x,.34,z);
+  for(const z of [-2.59,2.59])for(const x of [-4.35,-.32,.32,4.35]){const cap=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),rubber);cap.position.set(x,.34,z);cap.castShadow=true;scene.add(cap)}
+  for(const x of [-4.82,4.82])for(const z of [-2.05,-.45,.45,2.05]){const cap=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),rubber);cap.position.set(x,.34,z);cap.castShadow=true;scene.add(cap)}
   const plaqueGold=mat(0xc39151,.24,.72),plaqueDark=mat(0x111c15,.35,.25);
   block(2.05,.19,.045,plaqueGold,0,.31,3.015,.025);block(1.91,.135,.018,plaqueDark,0,.31,3.046,.015);
   const logoCanvas=document.createElement('canvas');logoCanvas.width=512;logoCanvas.height=96;const logoCtx=logoCanvas.getContext('2d');logoCtx.fillStyle='#d7b77c';logoCtx.font='900 46px Arial';logoCtx.textAlign='center';logoCtx.textBaseline='middle';logoCtx.letterSpacing='8px';logoCtx.fillText('SINUCA CLUB',256,49);
@@ -192,15 +196,15 @@ const [THREE,{RoomEnvironment}]=modules;
   for(const [x,z] of pocketSpots){
    // Copo cônico sob o pano: a caçapa deixa de parecer apenas um disco preto.
    const bowlGeo=new THREE.LatheGeometry([
-    new THREE.Vector2(.115,-.30),new THREE.Vector2(.145,-.25),
-    new THREE.Vector2(.18,-.16),new THREE.Vector2(.225,-.07),
-    new THREE.Vector2(.255,.015)
+    new THREE.Vector2(.18,-.30),new THREE.Vector2(.25,-.25),
+    new THREE.Vector2(.33,-.16),new THREE.Vector2(.39,-.07),
+    new THREE.Vector2(.43,.015)
    ],40);
    const bowl=new THREE.Mesh(bowlGeo,pocketLeather);bowl.position.set(x,.105,z);bowl.receiveShadow=true;scene.add(bowl);
-   const well=new THREE.Mesh(new THREE.CylinderGeometry(.18,.13,.025,40),black);well.position.set(x,-.19,z);scene.add(well);
-   const outerLip=new THREE.Mesh(new THREE.TorusGeometry(.268,.045,14,48),pocketEdge);outerLip.rotation.x=Math.PI/2;outerLip.position.set(x,.205,z);outerLip.castShadow=true;scene.add(outerLip);
-   const lip=new THREE.Mesh(new THREE.TorusGeometry(.255,.018,10,48),brass);lip.rotation.x=Math.PI/2;lip.position.set(x,.218,z);scene.add(lip);
-   const inner=new THREE.Mesh(new THREE.TorusGeometry(.198,.012,8,40),pocketLeather);inner.rotation.x=Math.PI/2;inner.position.set(x,.219,z);scene.add(inner)
+   const well=new THREE.Mesh(new THREE.CylinderGeometry(.32,.24,.025,40),black);well.position.set(x,-.19,z);scene.add(well);
+   const outerLip=new THREE.Mesh(new THREE.TorusGeometry(.45,.04,14,48),pocketEdge);outerLip.rotation.x=Math.PI/2;outerLip.position.set(x,.205,z);outerLip.castShadow=true;scene.add(outerLip);
+   const lip=new THREE.Mesh(new THREE.TorusGeometry(.42,.018,10,48),brass);lip.rotation.x=Math.PI/2;lip.position.set(x,.218,z);scene.add(lip);
+   const inner=new THREE.Mesh(new THREE.TorusGeometry(.34,.012,8,40),pocketLeather);inner.rotation.x=Math.PI/2;inner.position.set(x,.219,z);scene.add(inner)
   }
   // Marcas discretas de mira na madeira
   for(const x of [-3.6,-2.4,-1.2,1.2,2.4,3.6])for(const z of [-2.82,2.82]){const dot=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),brass);dot.position.set(x,.47,z);scene.add(dot)}
@@ -222,7 +226,7 @@ const [THREE,{RoomEnvironment}]=modules;
    if(n>0){const label=document.createElement('canvas');label.width=128;label.height=128;const cx=label.getContext('2d');cx.fillStyle='#f8f7ef';cx.beginPath();cx.arc(64,64,59,0,Math.PI*2);cx.fill();cx.fillStyle='#161b17';cx.font='bold 75px Arial';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(n,64,67);const tex=new THREE.CanvasTexture(label);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(.125,.125,1);sprite.position.set(0,.168,0);mesh.add(sprite)}
    balls.push({n,mesh,x,z,vx:0,vz:0,spin:0})
   }
-  function rack(){for(const p of pocketing){scene.remove(p.mesh);disposeBall({mesh:p.mesh})}pocketing.length=0;for(const b of balls){scene.remove(b.mesh);disposeBall(b)}balls.length=0;breakRailBalls.clear();addBall(0,-2.25,0);const order=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15];let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const n=order[k++];addBall(n,1.65+row*.35,(col-row/2)*.36)}currentPlayer=1;groups={1:null,2:null};firstContact=null;shotPots=[];eightPotted=false;gameOver=false;ballInHand=false}
+  function rack(){for(const p of pocketing){scene.remove(p.mesh);disposeBall({mesh:p.mesh})}pocketing.length=0;for(const b of balls){scene.remove(b.mesh);disposeBall(b)}balls.length=0;breakRailBalls.clear();addBall(0,-2.25,0);const order=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15];let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const n=order[k++];addBall(n,1.65+row*.294,(col-row/2)*.34)}currentPlayer=1;groups={1:null,2:null};firstContact=null;shotPots=[];eightPotted=false;gameOver=false;ballInHand=false}
   rack();
   function findFreeBallPosition(x,z,excluded=null){
    const fits=(px,pz)=>Math.abs(px)<4.45&&Math.abs(pz)<2.22&&
@@ -250,9 +254,9 @@ const [THREE,{RoomEnvironment}]=modules;
    const endX=hitBall?b.x+ux*best:THREE.MathUtils.clamp(b.x+ux*best,-4.7,4.7),endZ=hitBall?b.z+uz*best:THREE.MathUtils.clamp(b.z+uz*best,-2.5,2.5);
    aimLine.geometry.dispose();aimLine.geometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(b.x,.225,b.z),new THREE.Vector3(endX,.225,endZ)]);aimLine.computeLineDistances();aimLine.visible=true;
    targetMarker.position.set(endX,.225,endZ);targetMarker.visible=!!hitBall;
-   if(powerFill)powerFill.style.width=(THREE.MathUtils.clamp(l/7.5,0,1)*100)+'%';
+   if(powerFill)powerFill.style.width=(THREE.MathUtils.clamp(l/2.4,0,1)*100)+'%';
   }
-  let orbiting=false,orbitX=0,orbitY=0,dragPointerId=null,orbitPointerId=null;const activeTouches=new Map();let pinchDistance=0;
+  let orbiting=false,orbitX=0,orbitY=0,dragPointerId=null,dragOrigin=null,orbitPointerId=null;const activeTouches=new Map();let pinchDistance=0;
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{
    if(e.pointerType==='touch'){
@@ -278,7 +282,10 @@ const [THREE,{RoomEnvironment}]=modules;
     else{document.getElementById('hint').textContent='Escolha um espaço livre na mesa para posicionar a branca.'}
     return
    }
-   aim=p;drag=true;dragPointerId=e.pointerId;canvas.setPointerCapture(e.pointerId);showCue()
+   const cueBall=balls.find(v=>v.n===0);
+   // A mira só começa junto à branca: tocar em qualquer ponto da mesa não arma uma tacada.
+   if(!cueBall||Math.hypot(p.x-cueBall.x,p.z-cueBall.z)>.62)return;
+   aim=p;dragOrigin={x:p.x,z:p.z};drag=true;dragPointerId=e.pointerId;canvas.setPointerCapture(e.pointerId);showCue()
   });
   canvas.addEventListener('pointermove',e=>{
    if(e.pointerType==='touch'&&activeTouches.has(e.pointerId))activeTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -293,7 +300,7 @@ const [THREE,{RoomEnvironment}]=modules;
      const dx=e.clientX-orbitX,dy=e.clientY-orbitY;
      orbitX=e.clientX;orbitY=e.clientY;orbitBy(dx,dy)
     }
-   }else if(drag){aim=point(e);showCue()}
+   }else if(drag&&e.pointerId===dragPointerId){aim=point(e);if(aim)showCue()}
   });
   canvas.addEventListener('pointerup',e=>{
    if(e.pointerType==='touch')activeTouches.delete(e.pointerId);
@@ -306,17 +313,19 @@ const [THREE,{RoomEnvironment}]=modules;
     return
    }
    if(drag&&e.pointerId===dragPointerId){
-    drag=false;dragPointerId=null;
-    document.getElementById('hint').textContent='Mira definida. Ajuste o efeito e toque em Dar tacada.';
+    const moved=aim&&dragOrigin?Math.hypot(aim.x-dragOrigin.x,aim.z-dragOrigin.z):0;
+    drag=false;dragPointerId=null;dragOrigin=null;
+    if(moved<.12){aim=null;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';document.getElementById('hint').textContent='Arraste a partir da bola branca para definir a mira.'}
+    else document.getElementById('hint').textContent='Mira definida. Ajuste o efeito e toque em Dar tacada.';
    }
   });
   canvas.addEventListener('pointercancel',()=>{
-   activeTouches.clear();orbiting=false;orbitPointerId=null;pinchDistance=0;drag=false;dragPointerId=null;aim=null;
+   activeTouches.clear();orbiting=false;orbitPointerId=null;pinchDistance=0;drag=false;dragPointerId=null;dragOrigin=null;aim=null;
    cue.visible=false;aimLine.visible=false;targetMarker.visible=false;
    if(powerFill)powerFill.style.width='0%'
   });
   canvas.addEventListener('lostpointercapture',e=>{
-   if(e.pointerId===dragPointerId){drag=false;dragPointerId=null;aim=null;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%'}
+   if(e.pointerId===dragPointerId){drag=false;dragPointerId=null;dragOrigin=null;aim=null;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%'}
    if(e.pointerId===orbitPointerId){orbiting=false;orbitPointerId=null}
    // Se a captura de um dedo for perdida sem pointerup/pointercancel,
    // remove o toque órfão e recalibra a pinça para não prender a câmera.
@@ -327,11 +336,12 @@ const [THREE,{RoomEnvironment}]=modules;
     else{orbiting=false;pinchDistance=0}
    }
   });
-  function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim||gameOver)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);if(l<.08){aim=null;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';return}const own=groups[currentPlayer];shotOwnRemainingStart=own===null?0:balls.filter(v=>own==='lisas'?v.n>=1&&v.n<=7:v.n>=9&&v.n<=15).length;aim=null;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';firstContact=null;shotPots=[];eightPotted=false;scratchPending=false;shotRailHit=false;breakRailBalls.clear();cueDir.set(dx/l,0,dz/l);cueStart.copy(cue.position);cueJab=.095;cue.visible=true;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;b.spin=sideSpin/100*force*.9;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='JOGADOR '+currentPlayer+' • TACANDO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
+  function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim||gameOver||b.inPocket)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);if(l<.12){aim=null;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';return}const own=groups[currentPlayer];shotOwnRemainingStart=own===null?0:balls.filter(v=>own==='lisas'?v.n>=1&&v.n<=7:v.n>=9&&v.n<=15).length;aim=null;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';firstContact=null;shotPots=[];eightPotted=false;scratchPending=false;shotRailHit=false;breakRailBalls.clear();cueDir.set(dx/l,0,dz/l);cueStart.copy(cue.position);cueJab=.095;cue.visible=true;const force=THREE.MathUtils.clamp(.35+l*1.7,.35,4.5);b.vx=dx/l*force;b.vz=dz/l*force;b.spin=sideSpin/100*force*.9;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='JOGADOR '+currentPlayer+' • TACANDO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
   function physics(dt){
    let moving=false;
    const friction=Math.pow(.994,dt*60),spinFriction=Math.pow(.975,dt*60),ballRadius=.17;
    for(const b of balls){
+    if(b.inPocket)continue;
     // Guarda a posição anterior para ordenar encaçapamentos pelo instante de cruzamento.
     b.prevX=b.x;b.prevZ=b.z;
     b.x+=b.vx*dt;b.z+=b.vz*dt;
@@ -345,8 +355,10 @@ const [THREE,{RoomEnvironment}]=modules;
    }
    for(let i=0;i<balls.length;i++){
     const b=balls[i];
+    if(b.inPocket)continue;
     for(let j=i+1;j<balls.length;j++){
-     const o=balls[j],dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz),min=ballRadius*2;
+     const o=balls[j];if(o.inPocket)continue;
+     const dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz),min=ballRadius*2;
      if(d>=min)continue;
      let nx,nz;
      if(d>1e-9){nx=dx/d;nz=dz/d}
@@ -379,14 +391,13 @@ const [THREE,{RoomEnvironment}]=modules;
     }
    }
    for(const b of balls){
-    // Trilhos com aberturas reais nas seis caçapas: a bola só atravessa a borda
-    // quando está alinhada com a boca de uma caçapa; fora dela, rebate no cushion.
-    const cornerMouth=Math.abs(b.x)>4.22&&Math.abs(b.z)>2.02;
-    const sideMouth=Math.abs(b.x)<.43&&Math.abs(b.z)>2.02;
-    if(b.x< -4.65&&!cornerMouth){b.x=-4.65;b.vx=Math.abs(b.vx)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
-    if(b.x>  4.65&&!cornerMouth){b.x= 4.65;b.vx=-Math.abs(b.vx)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
-    if(b.z< -2.42&&!cornerMouth&&!sideMouth){b.z=-2.42;b.vz=Math.abs(b.vz)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
-    if(b.z>  2.42&&!cornerMouth&&!sideMouth){b.z= 2.42;b.vz=-Math.abs(b.vz)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
+    if(b.inPocket)continue;
+    // A bola só atravessa o trilho dentro do círculo real de uma das seis bocas.
+    // Isso elimina as janelas retangulares largas que deixavam bolas escaparem.
+    if(b.x< -4.65&&!inPocketMouth(b.x,b.z)){b.x=-4.65;b.vx=Math.abs(b.vx)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
+    if(b.x>  4.65&&!inPocketMouth(b.x,b.z)){b.x= 4.65;b.vx=-Math.abs(b.vx)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
+    if(b.z< -2.42&&!inPocketMouth(b.x,b.z)){b.z=-2.42;b.vz=Math.abs(b.vz)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
+    if(b.z>  2.42&&!inPocketMouth(b.x,b.z)){b.z= 2.42;b.vz=-Math.abs(b.vz)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
     b.mesh.position.set(b.x,.39,b.z);
     b.mesh.rotation.x+=b.vz*dt/ballRadius;
     b.mesh.rotation.z-=b.vx*dt/ballRadius;b.mesh.rotation.y+=b.spin*dt*2.5;
@@ -396,6 +407,7 @@ const [THREE,{RoomEnvironment}]=modules;
   // A ordem física do array não pode decidir qual bola foi encaçapada primeiro.
   const captured=[];
   for(const b of balls){
+   if(b.inPocket)continue;
    let firstT=Infinity;
    for(const [px,pz] of pocketSpots){
     const sx=b.prevX-px,sz=b.prevZ-pz,dx=b.x-b.prevX,dz=b.z-b.prevZ,r=.46;
@@ -413,9 +425,9 @@ const [THREE,{RoomEnvironment}]=modules;
   captured.sort((a,b)=>a.t-b.t);
   for(const {ball:b} of captured){
    if(b.n===0){
-    const spot=findFreeBallPosition(-2.25,0,b);
-    if(spot){b.x=spot.x;b.z=spot.z}
-    b.vx=b.vz=b.spin=0;b.mesh.position.set(b.x,.39,b.z);scratchPending=true;ballInHand=true;
+    // Mantém a branca fora da simulação até todas as outras bolas pararem.
+    // A reposição imediata podia fazê-la colidir e sair da posição de bola na mão.
+    b.inPocket=true;b.vx=b.vz=b.spin=0;scratchPending=true;ballInHand=true;
    }else{
     const index=balls.indexOf(b);
     if(index!==-1){
@@ -445,7 +457,7 @@ const [THREE,{RoomEnvironment}]=modules;
    }
    if(outcome.foul&&outcome.ballInHand){
     const cueBall=balls.find(v=>v.n===0);
-    if(cueBall){const spot=findFreeBallPosition(-2.25,0,cueBall);if(spot){cueBall.x=spot.x;cueBall.z=spot.z}cueBall.vx=cueBall.vz=cueBall.spin=0;cueBall.mesh.position.set(cueBall.x,.39,cueBall.z)}
+    if(cueBall){const spot=findFreeBallPosition(-2.25,0,cueBall);if(spot){cueBall.x=spot.x;cueBall.z=spot.z}cueBall.inPocket=false;cueBall.vx=cueBall.vz=cueBall.spin=0;cueBall.mesh.position.set(cueBall.x,.39,cueBall.z)}
    }
    document.getElementById('turnLabel').textContent=gameOver?'FIM DE JOGO':'JOGADOR '+currentPlayer+' • SUA VEZ';
    document.getElementById('hint').textContent=outcome.message||'Arraste para mirar e toque em Dar tacada.';
@@ -467,9 +479,9 @@ const [THREE,{RoomEnvironment}]=modules;
  if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);resize();
  if(import.meta.env.DEV&&new URLSearchParams(location.search).get('test')==='1'){
   const snapshot=()=>({
-   balls:balls.map(({n,x,z,vx,vz,spin})=>({n,x,z,vx,vz,spin})),
+   balls:balls.map(({n,x,z,vx,vz,spin,inPocket})=>({n,x,z,vx,vz,spin,inPocket:!!inPocket})),
    groups:{...groups},currentPlayer,gameOver,ballInHand,firstContact,
-   shots,potted,sideSpin,active,aim:aim?{...aim}:null,
+   shots,potted,sideSpin,active,aim:aim?{...aim}:null,breakRailBallCount:breakRailBalls.size,railHit:shotRailHit,
    camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z,radius:cameraRadius},
   });
   window.__SINUCACLUB_TEST__={
@@ -483,14 +495,16 @@ const [THREE,{RoomEnvironment}]=modules;
     groups={...nextGroups};currentPlayer=player;shots=shotCount;potted=0;firstContact=contact;
     gameOver=false;ballInHand=false;shotPots=[];eightPotted=false;
     shotOwnRemainingStart=0;scratchPending=false;shotRailHit=false;breakRailBalls.clear();
-    active=false;aim=null;drag=false;dragPointerId=null;orbiting=false;
+    active=false;aim=null;drag=false;dragPointerId=null;dragOrigin=null;orbiting=false;
     orbitPointerId=null;activeTouches.clear();pinchDistance=0;
     document.getElementById('shots').textContent=String(shots);
     document.getElementById('potted').textContent='0';
    },
+   cueScreenPoint(){const b=balls.find(v=>v.n===0);if(!b)return null;const p=new THREE.Vector3(b.x,.39,b.z).project(camera);return{x:(p.x+1)*.5*canvas.clientWidth,y:(1-p.y)*.5*canvas.clientHeight}},
    setAim(x,z){aim={x,z};showCue()},
    strike,
    stepPhysics(steps=1){for(let i=0;i<steps;i++){active=true;physics(1/120)}return snapshot()},
+   runUntilStopped(maxSteps=6000){let steps=0;while(active&&steps<maxSteps){physics(1/120);steps++}return {...snapshot(),simulationSteps:steps}},
   };
  }
  const clock=new THREE.Timer();let physicsAccumulator=0;const fixedStep=1/120;
