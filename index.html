@@ -98,7 +98,7 @@ canvas{border:7px solid #704a2a;box-shadow:0 18px 35px #0008,0 0 0 2px #c2945b55
  <div class="match-player match-right"><div class="match-avatar gold">15</div><div><strong>RACK COMPLETO</strong><small>15 BOLAS + BRANCA</small></div><span class="live-dot"></span></div>
 </div>
 <div class="table-wrap"><canvas id="pool" width="1000" height="560" aria-label="Mesa de sinuca interativa"></canvas></div>
-<div class="table-controls"><div class="hint" id="hint">Arraste a partir da bola branca para mirar. Solte para definir a força.</div><div class="shot-power"><span>FORÇA DA TACADA</span><div class="power-track"><i id="powerFill"></i></div></div><label class="spin-control">EFEITO <input id="spin" type="range" min="-100" max="100" value="0" step="10" aria-label="Efeito lateral da tacada"><span id="spinValue">0</span></label><div class="camera-zoom"><button class="btn" id="rotateLeft" aria-label="Girar câmera para a esquerda">↶</button><button class="btn" id="rotateRight" aria-label="Girar câmera para a direita">↷</button><button class="btn" id="zoomOut" aria-label="Afastar câmera">−</button><button class="btn" id="zoomIn" aria-label="Aproximar câmera">+</button></div><div class="actions"><button class="btn" id="reset">↻ Reiniciar</button><button class="btn primary" id="shoot">Dar tacada</button></div></div></section>
+<div class="table-controls"><div class="hint" id="hint">Arraste na mesa para mirar e ajustar a força; toque em Dar tacada.</div><div class="shot-power"><span>FORÇA DA TACADA</span><div class="power-track"><i id="powerFill"></i></div></div><label class="spin-control">EFEITO <input id="spin" type="range" min="-100" max="100" value="0" step="10" aria-label="Efeito lateral da tacada"><span id="spinValue">0</span></label><div class="camera-zoom"><button class="btn" id="rotateLeft" aria-label="Girar câmera para a esquerda">↶</button><button class="btn" id="rotateRight" aria-label="Girar câmera para a direita">↷</button><button class="btn" id="zoomOut" aria-label="Afastar câmera">−</button><button class="btn" id="zoomIn" aria-label="Aproximar câmera">+</button></div><div class="actions"><button class="btn" id="reset">↻ Reiniciar</button><button class="btn primary" id="shoot">Dar tacada</button></div></div></section>
 <aside class="side"><section class="panel"><div class="panel-head"><div><h2>Seu desempenho</h2><div class="sub">Estatísticas deste treino</div></div><span class="pill">TREINO</span></div><div class="stat-grid"><div class="stat"><strong id="shots">0</strong><span>Tacadas</span></div><div class="stat"><strong id="potted">0</strong><span>Bolas encaçapadas</span></div><div class="stat"><strong>—</strong><span>Vitórias online</span></div><div class="stat"><strong>—</strong><span>Posição no ranking</span></div></div></section>
 <section class="panel"><div class="panel-head"><div><h2>Salas em destaque</h2><div class="sub">Prévia da comunidade</div></div><button class="ghost" id="allRooms">Ver todas →</button></div><div class="room-list"><div class="room"><div><strong>Partida rápida</strong><small>1 contra 1 · iniciante</small></div><span class="pill">EM BREVE</span></div><div class="room"><div><strong>Mesa dos veteranos</strong><small>1 contra 1 · avançado</small></div><span class="pill">EM BREVE</span></div><div class="room"><div><strong>Sala privada</strong><small>Convide um amigo</small></div><span class="pill">EM BREVE</span></div></div></section></aside></main>
 <section class="bottom"><article class="panel feature"><div class="feature-icon">🎯</div><strong>Mira e controle</strong><p>Treine o ângulo e a força de cada tacada na mesa interativa.</p></article><article class="panel feature"><div class="feature-icon">🏆</div><strong>Ranking competitivo</strong><p>Classificação e temporadas serão ativadas com o modo online.</p></article><article class="panel feature"><div class="feature-icon">🤝</div><strong>Jogue com amigos</strong><p>Salas privadas e partidas online estão no próximo estágio.</p></article></section>
@@ -110,7 +110,19 @@ function rack(){const colors={1:'#f4d33e',2:'#2878d0',3:'#d94a43',4:'#612b9b',5:
 function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}let dragPointerId=null;function down(e){if(moving||dragging)return;let p=pos(e),b=balls[0];if(Math.hypot(p.x-b.x,p.y-b.y)<65){dragging=true;dragPointerId=e.pointerId;aim=p;mouse=p;c.setPointerCapture(e.pointerId);draw()}}function move(e){if(!dragging||e.pointerId!==dragPointerId)return;aim=pos(e);mouse=aim;power=Math.min(100,Math.hypot(aim.x-balls[0].x,aim.y-balls[0].y));draw()}function up(e){if(!dragging||e.pointerId!==dragPointerId)return;dragging=false;dragPointerId=null;fire()}function cancelAim(e){if(e.pointerId!==dragPointerId)return;dragging=false;dragPointerId=null;aim=null;power=0;draw()}function fire(){if(!aim||moving)return;let b=balls[0],dx=b.x-aim.x,dy=b.y-aim.y,len=Math.hypot(dx,dy)||1;if(len<5){aim=null;draw();return}let force=Math.min(18,Math.max(3,len*.075));b.vx=dx/len*force;b.vy=dy/len*force;shots++;document.getElementById('shots').textContent=shots;aim=null;power=0;moving=true;document.getElementById('turnLabel').textContent='BOLAS EM MOVIMENTO';document.getElementById('hint').textContent='Boa tacada! Aguarde as bolas pararem.';animate()}function animate(){let active=false;for(let i=0;i<balls.length;i++){let b=balls[i];b.x+=b.vx;b.y+=b.vy;b.vx*=.988;b.vy*=.988;if(Math.hypot(b.vx,b.vy)>.12)active=true;else{b.vx=0;b.vy=0}if(b.x<R+42||b.x>W-R-42)b.vx*=-.88;if(b.y<R+42||b.y>H-R-42)b.vy*=-.88;for(let j=i+1;j<balls.length;j++){let o=balls[j],dx=o.x-b.x,dy=o.y-b.y,d=Math.hypot(dx,dy),min=R*2;if(d&&d<min){let nx=dx/d,ny=dy/d,over=(min-d)/2;b.x-=nx*over;b.y-=ny*over;o.x+=nx*over;o.y+=ny*over;let rel=(b.vx-o.vx)*nx+(b.vy-o.vy)*ny;if(rel>0){b.vx-=rel*nx;b.vy-=rel*ny;o.vx+=rel*nx;o.vy+=rel*ny}active=true}}}for(let i=balls.length-1;i>=0;i--){let b=balls[i];if(b.n!==0&&pockets.some(([x,y])=>Math.hypot(b.x-x,b.y-y)<27)){balls.splice(i,1);potted++;document.getElementById('potted').textContent=potted}}draw();if(active){requestAnimationFrame(animate)}else{moving=false;document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Arraste a partir da bola branca para mirar. Solte para definir a força.'}}c.addEventListener('pointerdown',down);c.addEventListener('pointermove',move);c.addEventListener('pointerup',up);c.addEventListener('pointercancel',cancelAim);c.addEventListener('lostpointercapture',cancelAim);document.getElementById('shoot').onclick=fire;document.getElementById('reset').onclick=()=>{shots=0;potted=0;document.getElementById('shots').textContent='0';document.getElementById('potted').textContent='0';moving=false;aim=null;rack();document.getElementById('turnLabel').textContent='SUA VEZ'};function modal(title,msg){document.getElementById('modalTitle').textContent=title;document.getElementById('modalText').textContent=msg;document.getElementById('modal').classList.add('show')}document.getElementById('closeModal').onclick=()=>document.getElementById('modal').classList.remove('show');document.getElementById('allRooms').onclick=()=>modal('Salas online','As salas online serão ligadas numa etapa com servidor de partidas. Este protótipo já permite testar tacadas localmente.');document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));b.classList.add('active');if(b.dataset.tab!=='mesa')modal(b.textContent,'Esta área está desenhada na interface e será conectada quando o sistema online for implementado.')});rack()})();
 </script>
 <script type="module">
-(async()=>{let THREE;try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')}catch(err){const fallback=document.getElementById('pool'),hint=document.getElementById('hint');if(fallback)fallback.style.display='block';if(hint)hint.textContent='Modo 2D de contingência: o módulo 3D não carregou. As regras completas da bola 8 estão disponíveis apenas na mesa 3D.';console.error('Falha ao carregar Three.js:',err);return;}
+import { resolveShot } from './src/game-rules.js';
+const modules=await Promise.all([
+ import('three'),
+ import('three/addons/environments/RoomEnvironment.js'),
+]).catch(err=>{
+ const fallback=document.getElementById('pool'),hint=document.getElementById('hint');
+ if(fallback)fallback.style.display='block';
+ if(hint)hint.textContent='Modo 2D de contingência: o módulo 3D não carregou. As regras completas da bola 8 estão disponíveis apenas na mesa 3D.';
+ console.error('Falha ao carregar Three.js:',err);
+ return null;
+});
+if(modules){
+const [THREE,{RoomEnvironment}]=modules;
 (()=>{
  const original=document.getElementById('pool'); if(!original)return;
  const host=original.parentElement,canvas=document.getElementById('pool3d')||document.createElement('canvas');
@@ -119,7 +131,12 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x07110c);scene.fog=new THREE.Fog(0x07110c,15,32);
   const camera=new THREE.PerspectiveCamera(29,1,.1,100);camera.position.set(0,8.6,9.7);const cameraTarget=new THREE.Vector3(0,.1,0);camera.lookAt(cameraTarget);let cameraRadius=camera.position.distanceTo(cameraTarget);
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});original.style.display='none';
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+  const environmentGenerator=new THREE.PMREMGenerator(renderer);
+  const roomEnvironment=new RoomEnvironment(renderer);
+  const environmentTarget=environmentGenerator.fromScene(roomEnvironment,.04);
+  scene.environment=environmentTarget.texture;
+  environmentGenerator.dispose();
   scene.add(new THREE.HemisphereLight(0xdfffea,0x24150c,2.0));
   // Luminária suspensa com luz quente de salão profissional
   const lampMetal=mat(0x171d18,.28,.82),lampShade=mat(0x202820,.3,.65),lampGlow=new THREE.MeshBasicMaterial({color:0xffe7b4});
@@ -189,7 +206,7 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
   for(const x of [-3.6,-2.4,-1.2,1.2,2.4,3.6])for(const z of [-2.82,2.82]){const dot=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),brass);dot.position.set(x,.47,z);scene.add(dot)}
   // Losanges de mira nas laterais longas e parafusos aparentes
   for(const z of [-2.82,2.82])for(const x of [-4.2,-3,-1.8,-.6,.6,1.8,3,4.2]){
-   const diamond=new THREE.Mesh(new THREE.OctahedronGeometry(.065,.15),brass);diamond.scale.set(1,.42,.7);diamond.position.set(x,.47,z);scene.add(diamond);
+   const diamond=new THREE.Mesh(new THREE.OctahedronGeometry(.065,0),brass);diamond.scale.set(1,.42,.7);diamond.position.set(x,.47,z);scene.add(diamond);
   }
   for(const x of [-4.93,4.93])for(const z of [-1.8,-.9,.9,1.8]){
    const screw=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.012,20),brass);screw.position.set(x,.47,z);scene.add(screw);
@@ -207,6 +224,19 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
   }
   function rack(){for(const p of pocketing){scene.remove(p.mesh);disposeBall({mesh:p.mesh})}pocketing.length=0;for(const b of balls){scene.remove(b.mesh);disposeBall(b)}balls.length=0;breakRailBalls.clear();addBall(0,-2.25,0);const order=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15];let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const n=order[k++];addBall(n,1.65+row*.35,(col-row/2)*.36)}currentPlayer=1;groups={1:null,2:null};firstContact=null;shotPots=[];eightPotted=false;gameOver=false;ballInHand=false}
   rack();
+  function findFreeBallPosition(x,z,excluded=null){
+   const fits=(px,pz)=>Math.abs(px)<4.45&&Math.abs(pz)<2.22&&
+    !pocketSpots.some(([sx,sz])=>Math.hypot(px-sx,pz-sz)<.43)&&
+    !balls.some(b=>b!==excluded&&Math.hypot(px-b.x,pz-b.z)<.36);
+   if(fits(x,z))return{x,z};
+   for(let radius=.18;radius<=5;radius+=.18){
+    for(let i=0;i<24;i++){
+     const angle=i*Math.PI/12,px=x+Math.cos(angle)*radius,pz=z+Math.sin(angle)*radius;
+     if(fits(px,pz))return{x:px,z:pz}
+    }
+   }
+   return null
+  }
   const aimLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xd9ffe7,dashSize:.12,gapSize:.09,transparent:true,opacity:.9}));aimLine.visible=false;scene.add(aimLine);
   const targetMarker=new THREE.Mesh(new THREE.TorusGeometry(.20,.018,8,36),mat(0xd8ffe8,.3,.15));targetMarker.rotation.x=Math.PI/2;targetMarker.visible=false;scene.add(targetMarker);
   const cue=new THREE.Group();const cueShaft=new THREE.Mesh(new THREE.CylinderGeometry(.018,.038,3.3,20),mat(0xb9824c,.27));cueShaft.castShadow=true;cue.add(cueShaft);
@@ -244,7 +274,7 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
    const p=point(e);if(!p)return;
    if(ballInHand){
     const white=balls.find(v=>v.n===0);
-    if(white&&Math.abs(p.x)<4.35&&Math.abs(p.z)<2.15&&!balls.some(o=>o.n!==0&&Math.hypot(o.x-p.x,o.z-p.z)<.36)){white.x=p.x;white.z=p.z;white.vx=white.vz=0;white.mesh.position.set(p.x,.39,p.z);ballInHand=false;document.getElementById('hint').textContent='Branca posicionada. Faça sua tacada.'}
+    if(white&&Math.abs(p.x)<4.35&&Math.abs(p.z)<2.15&&!pocketSpots.some(([x,z])=>Math.hypot(x-p.x,z-p.z)<.46)&&!balls.some(o=>o!==white&&Math.hypot(o.x-p.x,o.z-p.z)<.36)){white.x=p.x;white.z=p.z;white.vx=white.vz=white.spin=0;white.mesh.position.set(p.x,.39,p.z);ballInHand=false;document.getElementById('hint').textContent='Branca posicionada. Faça sua tacada.'}
     else{document.getElementById('hint').textContent='Escolha um espaço livre na mesa para posicionar a branca.'}
     return
    }
@@ -275,7 +305,10 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
     else{orbiting=false;pinchDistance=0}
     return
    }
-   if(drag&&e.pointerId===dragPointerId){drag=false;dragPointerId=null;strike()}
+   if(drag&&e.pointerId===dragPointerId){
+    drag=false;dragPointerId=null;
+    document.getElementById('hint').textContent='Mira definida. Ajuste o efeito e toque em Dar tacada.';
+   }
   });
   canvas.addEventListener('pointercancel',()=>{
    activeTouches.clear();orbiting=false;orbitPointerId=null;pinchDistance=0;drag=false;dragPointerId=null;aim=null;
@@ -294,15 +327,56 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
     else{orbiting=false;pinchDistance=0}
    }
   });
-  function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim||gameOver)return;const own=groups[currentPlayer];shotOwnRemainingStart=own===null?0:balls.filter(v=>own==='lisas'?v.n>=1&&v.n<=7:v.n>=9&&v.n<=15).length;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);aim=null;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';if(l<.08){cue.visible=false;return}firstContact=null;shotPots=[];eightPotted=false;scratchPending=false;shotRailHit=false;breakRailBalls.clear();cueDir.set(dx/l,0,dz/l);cueStart.copy(cue.position);cueJab=.095;cue.visible=true;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;b.spin=sideSpin/100*force*.9;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='JOGADOR '+currentPlayer+' • TACANDO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
+  function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim||gameOver)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);if(l<.08){aim=null;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';return}const own=groups[currentPlayer];shotOwnRemainingStart=own===null?0:balls.filter(v=>own==='lisas'?v.n>=1&&v.n<=7:v.n>=9&&v.n<=15).length;aim=null;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';firstContact=null;shotPots=[];eightPotted=false;scratchPending=false;shotRailHit=false;breakRailBalls.clear();cueDir.set(dx/l,0,dz/l);cueStart.copy(cue.position);cueJab=.095;cue.visible=true;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;b.spin=sideSpin/100*force*.9;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='JOGADOR '+currentPlayer+' • TACANDO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
   function physics(dt){
    let moving=false;
    const friction=Math.pow(.994,dt*60),spinFriction=Math.pow(.975,dt*60),ballRadius=.17;
+   for(const b of balls){
+    b.x+=b.vx*dt;b.z+=b.vz*dt;
+    b.vx*=friction;b.vz*=friction;
+    if(b.spin){
+     const curve=b.spin*.055*dt,vx=b.vx,vz=b.vz;
+     b.vx-=vz*curve;b.vz+=vx*curve;b.spin*=spinFriction;
+     if(Math.abs(b.spin)<.004)b.spin=0;
+    }
+    if(Math.hypot(b.vx,b.vz)>.018||Math.abs(b.spin)>.02)moving=true;else b.vx=b.vz=b.spin=0;
+   }
    for(let i=0;i<balls.length;i++){
     const b=balls[i];
-    b.x+=b.vx*dt;b.z+=b.vz*dt;
-    b.vx*=friction;b.vz*=friction;if(b.spin){const curve=b.spin*.055*dt;b.vx+=-b.vz*curve;b.vz+=b.vx*curve;b.spin*=spinFriction;if(Math.abs(b.spin)<.004)b.spin=0;}
-    if(Math.hypot(b.vx,b.vz)>.018||Math.abs(b.spin)>.02)moving=true;else b.vx=b.vz=0;
+    for(let j=i+1;j<balls.length;j++){
+     const o=balls[j],dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz),min=ballRadius*2;
+     if(d>=min)continue;
+     let nx,nz;
+     if(d>1e-9){nx=dx/d;nz=dz/d}
+     else{
+      const rvx=o.vx-b.vx,rvz=o.vz-b.vz,relativeSpeed=Math.hypot(rvx,rvz);
+      if(relativeSpeed>1e-9){nx=-rvx/relativeSpeed;nz=-rvz/relativeSpeed}
+      else{
+       const angle=(((Math.min(b.n,o.n)+1)*37+(Math.max(b.n,o.n)+1)*17)%360)*Math.PI/180;
+       nx=Math.cos(angle);nz=Math.sin(angle)
+      }
+     }
+     const overlap=min-d;
+     b.x-=nx*overlap*.5;b.z-=nz*overlap*.5;
+     o.x+=nx*overlap*.5;o.z+=nz*overlap*.5;
+     if(firstContact===null&&(b.n===0||o.n===0))firstContact=b.n===0?o.n:b.n;
+     const rel=(o.vx-b.vx)*nx+(o.vz-b.vz)*nz;
+     if(rel<0){
+      const impulse=-(1+.94)*rel*.5;
+      b.vx-=impulse*nx;b.vz-=impulse*nz;
+      o.vx+=impulse*nx;o.vz+=impulse*nz;
+      const tx=-nz,tz=nx,tangent=(o.vx-b.vx)*tx+(o.vz-b.vz)*tz;
+      const grip=THREE.MathUtils.clamp(tangent*.018,-.012,.012);
+      b.vx+=grip*tx;b.vz+=grip*tz;o.vx-=grip*tx;o.vz-=grip*tz;
+      const spinTransfer=(b.spin-o.spin)*.012;
+      b.vx-=nz*spinTransfer;b.vz+=nx*spinTransfer;
+      o.vx+=nz*spinTransfer;o.vz-=nx*spinTransfer;
+      b.spin*=.78;o.spin+=spinTransfer*3;
+     }
+     moving=true;
+    }
+   }
+   for(const b of balls){
     // Trilhos com aberturas reais nas seis caçapas: a bola só atravessa a borda
     // quando está alinhada com a boca de uma caçapa; fora dela, rebate no cushion.
     const cornerMouth=Math.abs(b.x)>4.22&&Math.abs(b.z)>2.02;
@@ -311,94 +385,44 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
     if(b.x>  4.65&&!cornerMouth){b.x= 4.65;b.vx=-Math.abs(b.vx)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
     if(b.z< -2.42&&!cornerMouth&&!sideMouth){b.z=-2.42;b.vz=Math.abs(b.vz)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
     if(b.z>  2.42&&!cornerMouth&&!sideMouth){b.z= 2.42;b.vz=-Math.abs(b.vz)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
-    for(let j=i+1;j<balls.length;j++){
-     const o=balls[j],dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz),min=ballRadius*2;
-     if(d>0&&d<min){
-      const nx=dx/d,nz=dz/d,overlap=min-d;
-      // Separa as esferas sem alterar a velocidade quando já estão se afastando.
-      b.x-=nx*overlap*.5;b.z-=nz*overlap*.5;
-      o.x+=nx*overlap*.5;o.z+=nz*overlap*.5;
-      if(firstContact===null&&(b.n===0||o.n===0))firstContact=b.n===0?o.n:b.n;
-      const rel=(o.vx-b.vx)*nx+(o.vz-b.vz)*nz;
-      if(rel<0){
-       const impulse=-(1+.94)*rel*.5;
-       b.vx-=impulse*nx;b.vz-=impulse*nz;
-       o.vx+=impulse*nx;o.vz+=impulse*nz;
-       // Pequena perda tangencial para evitar colisões excessivamente "perfeitas".
-       const tx=-nz,tz=nx,tangent=(o.vx-b.vx)*tx+(o.vz-b.vz)*tz;
-       const grip=THREE.MathUtils.clamp(tangent*.018,-.012,.012);
-       b.vx+=grip*tx;b.vz+=grip*tz;o.vx-=grip*tx;o.vz-=grip*tz;const spinTransfer=(b.spin-o.spin)*.012;b.vx-=nz*spinTransfer;b.vz+=nx*spinTransfer;o.vx+=nz*spinTransfer;o.vz-=nx*spinTransfer;b.spin*=.78;o.spin+=spinTransfer*3;
-      }
-      moving=true;
-     }
-    }
     b.mesh.position.set(b.x,.39,b.z);
     b.mesh.rotation.x+=b.vz*dt/ballRadius;
     b.mesh.rotation.z-=b.vx*dt/ballRadius;b.mesh.rotation.y+=b.spin*dt*2.5;
    }
 
-  let scratch=false;
-  for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(pocketSpots.some(([x,z])=>Math.hypot(b.x-x,b.z-z)<.41)){
-   if(b.n===0){b.x=-2.25;b.z=0;b.vx=b.vz=0;b.mesh.position.set(b.x,.39,b.z);scratch=true;scratchPending=true;ballInHand=true}
+  for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(pocketSpots.some(([x,z])=>Math.hypot(b.x-x,b.z-z)<.46)){
+   if(b.n===0){const spot=findFreeBallPosition(-2.25,0,b);if(spot){b.x=spot.x;b.z=spot.z}b.vx=b.vz=b.spin=0;b.mesh.position.set(b.x,.39,b.z);scratchPending=true;ballInHand=true}
    else{balls.splice(i,1);pocketing.push({mesh:b.mesh,time:0});potted++;shotPots.push(b.n);if(b.n===8)eightPotted=true;document.getElementById('potted').textContent=potted}
   }}
   if(!moving&&active){
    active=false;
    const shooter=currentPlayer;
-   const isBreak=shots===1;
-   const ownBefore=groups[shooter];
-   const remainingBefore=ownBefore===null?0:shotOwnRemainingStart;
-   const legalFirst=firstContact!==null&&(ownBefore===null?firstContact!==8:(firstContact===8?remainingBefore===0:(ownBefore==='lisas'?firstContact>=1&&firstContact<=7:firstContact>=9&&firstContact<=15)));
-   const noRailAfterContact=firstContact!==null&&!shotRailHit&&shotPots.length===0;
-   const breakFoul=isBreak&&shotPots.length===0&&breakRailBalls.size<4;
-   const foul=scratchPending||firstContact===null||!legalFirst||noRailAfterContact||breakFoul;
-   let message='';
-   if(eightPotted&&isBreak){
-    addBall(8,2.35,0);
+   const outcome=resolveShot({
+    shooter,groups,pocketed:shotPots,firstContact,scratched:scratchPending,
+    railHit:shotRailHit,breakRailBallCount:breakRailBalls.size,
+    ownRemainingBefore:shotOwnRemainingStart,isBreak:shots===1,
+   });
+   groups=outcome.groups;currentPlayer=outcome.currentPlayer;
+   gameOver=outcome.gameOver;ballInHand=outcome.ballInHand;
+   if(outcome.respotEight){
+    const spot=findFreeBallPosition(0,0);
+    if(spot)addBall(8,spot.x,spot.z);
     potted=Math.max(0,potted-1);
     shotPots=shotPots.filter(n=>n!==8);
     eightPotted=false;
     document.getElementById('potted').textContent=potted;
-    message='Bola 8 na saída: reposicionada. Mesa continua aberta.';
-    if(foul){currentPlayer=shooter===1?2:1;ballInHand=true;message='Falta na saída. Vez do jogador '+currentPlayer+'. Branca livre.'}
-   }else if(eightPotted){
-    const won=!foul&&ownBefore!==null&&remainingBefore===0;
-    gameOver=true;
-    message=won?'Jogador '+shooter+' venceu! Bola 8 encaçapada legalmente.':'Falta na bola 8. Jogador '+(shooter===1?2:1)+' venceu.';
-    if(!won)currentPlayer=shooter===1?2:1;
-   }else{
-    if(!foul&&!isBreak&&groups[shooter]===null){
-     const firstGroupBall=shotPots.find(n=>n>=1&&n<=15&&n!==8);
-     if(firstGroupBall!==undefined){
-      groups[shooter]=firstGroupBall<=7?'lisas':'listradas';
-      groups[shooter===1?2:1]=firstGroupBall<=7?'listradas':'lisas';
-     }
-    }
-    const ownAfter=groups[shooter];
-    const ownPotted=ownAfter===null?(shotPots.length>0):shotPots.some(n=>ownAfter==='lisas'?n>=1&&n<=7:n>=9&&n<=15);
-    if(foul){
-     currentPlayer=shooter===1?2:1;
-     ballInHand=true;
-     message='FALTA: vez do jogador '+currentPlayer+'. Branca na mão.';
-     const cueBall=balls.find(v=>v.n===0);
-     if(cueBall){cueBall.x=-2.25;cueBall.z=0;cueBall.vx=cueBall.vz=0;cueBall.mesh.position.set(-2.25,.39,0)}
-    }else if(isBreak){
-     if(shotPots.length===0)currentPlayer=shooter===1?2:1;
-     message=shotPots.length?'Saída válida. Mesa aberta; jogador '+currentPlayer+' continua.':'Saída sem encaçapar. Vez do jogador '+currentPlayer+'.';
-    }else if(ownPotted){
-     message='Jogador '+shooter+' continua. Grupo: '+(ownAfter||'mesa aberta')+'.';
-    }else{
-     currentPlayer=shooter===1?2:1;
-     message='Vez do jogador '+currentPlayer+'.';
-    }
+   }
+   if(outcome.foul&&outcome.ballInHand){
+    const cueBall=balls.find(v=>v.n===0);
+    if(cueBall){const spot=findFreeBallPosition(-2.25,0,cueBall);if(spot){cueBall.x=spot.x;cueBall.z=spot.z}cueBall.vx=cueBall.vz=cueBall.spin=0;cueBall.mesh.position.set(cueBall.x,.39,cueBall.z)}
    }
    document.getElementById('turnLabel').textContent=gameOver?'FIM DE JOGO':'JOGADOR '+currentPlayer+' • SUA VEZ';
-   document.getElementById('hint').textContent=message||'Arraste na mesa para mirar e solte para tacar.';
+   document.getElementById('hint').textContent=outcome.message||'Arraste para mirar e toque em Dar tacada.';
    scratchPending=false;
    shotRailHit=false;
   }
  }
- document.getElementById('reset').onclick=()=>{shots=potted=0;active=false;aim=null;sideSpin=0;const spinInput=document.getElementById('spin'),spinValue=document.getElementById('spinValue');if(spinInput)spinInput.value='0';if(spinValue)spinValue.textContent='0';scratchPending=false;cueJab=0;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';document.getElementById('shots').textContent='0';document.getElementById('potted').textContent='0';document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Partida reiniciada. Jogador 1 começa com a mesa aberta.';rack()};
+ document.getElementById('reset').onclick=()=>{shots=potted=0;active=false;aim=null;drag=false;dragPointerId=null;orbiting=false;orbitPointerId=null;activeTouches.clear();pinchDistance=0;sideSpin=0;const spinInput=document.getElementById('spin'),spinValue=document.getElementById('spinValue');if(spinInput)spinInput.value='0';if(spinValue)spinValue.textContent='0';scratchPending=false;cueJab=0;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';document.getElementById('shots').textContent='0';document.getElementById('potted').textContent='0';document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Partida reiniciada. Jogador 1 começa com a mesa aberta.';rack()};
  const spinInput=document.getElementById('spin'),spinValue=document.getElementById('spinValue');if(spinInput)spinInput.addEventListener('input',()=>{sideSpin=Number(spinInput.value)||0;if(spinValue)spinValue.textContent=String(sideSpin)});
  document.getElementById('shoot').onclick=()=>{if(aim)strike();else document.getElementById('hint').textContent='Arraste na mesa para mirar antes de tacar.'};
  const orbitOffset=camera.position.clone().sub(cameraTarget),orbitSpherical=new THREE.Spherical().setFromVector3(orbitOffset);let orbitYaw=orbitSpherical.theta,orbitPhi=orbitSpherical.phi;
@@ -410,9 +434,38 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
   document.getElementById('rotateLeft').onclick=()=>orbitBy(-90,0);document.getElementById('rotateRight').onclick=()=>orbitBy(90,0);
   function resize(){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<700?1.35:1.7));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
  if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);resize();
- const clock=new THREE.Clock();let physicsAccumulator=0;const fixedStep=1/120;
+ if(import.meta.env.DEV&&new URLSearchParams(location.search).get('test')==='1'){
+  const snapshot=()=>({
+   balls:balls.map(({n,x,z,vx,vz,spin})=>({n,x,z,vx,vz,spin})),
+   groups:{...groups},currentPlayer,gameOver,ballInHand,firstContact,
+   shots,potted,sideSpin,active,aim:aim?{...aim}:null,
+   camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z,radius:cameraRadius},
+  });
+  window.__SINUCACLUB_TEST__={
+   snapshot,
+   resolveShot,
+   setGameState({balls:nextBalls,groups:nextGroups={1:null,2:null},currentPlayer:player=1,shots:shotCount=0}){
+    for(const b of balls){scene.remove(b.mesh);disposeBall(b)}
+    for(const p of pocketing){scene.remove(p.mesh);disposeBall({mesh:p.mesh})}
+    balls.length=0;pocketing.length=0;
+    for(const item of nextBalls){addBall(item.n,item.x,item.z);Object.assign(balls.at(-1),item)}
+    groups={...nextGroups};currentPlayer=player;shots=shotCount;potted=0;
+    gameOver=false;ballInHand=false;firstContact=null;shotPots=[];eightPotted=false;
+    shotOwnRemainingStart=0;scratchPending=false;shotRailHit=false;breakRailBalls.clear();
+    active=false;aim=null;drag=false;dragPointerId=null;orbiting=false;
+    orbitPointerId=null;activeTouches.clear();pinchDistance=0;
+    document.getElementById('shots').textContent=String(shots);
+    document.getElementById('potted').textContent='0';
+   },
+   setAim(x,z){aim={x,z};showCue()},
+   strike,
+   stepPhysics(steps=1){for(let i=0;i<steps;i++){active=true;physics(1/120)}return snapshot()},
+  };
+ }
+ const clock=new THREE.Timer();let physicsAccumulator=0;const fixedStep=1/120;
  function loop(){
   requestAnimationFrame(loop);
+  clock.update();
   const frameDt=Math.min(clock.getDelta(),.05);
   if(active){
    physicsAccumulator=Math.min(physicsAccumulator+frameDt,.1);
@@ -427,6 +480,6 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
  loop();
  }catch(err){console.error('Falha ao iniciar mesa 3D:',err);canvas.style.display='none';original.style.display='block';const hint=document.getElementById('hint');if(hint)hint.textContent='Modo 2D de contingência: houve uma falha ao iniciar a mesa 3D. As regras completas da bola 8 estão disponíveis apenas na mesa 3D.';}
 })();
-})();
+}
 </script>
 </body></html>
