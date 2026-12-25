@@ -129,7 +129,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
    const diffuser=new THREE.Mesh(new THREE.CircleGeometry(.55,40),new THREE.MeshBasicMaterial({color:0xffe8bd,transparent:true,opacity:.9,side:THREE.DoubleSide}));diffuser.rotation.x=-Math.PI/2;diffuser.position.set(x,4.405,0);scene.add(diffuser);
    const lampLight=new THREE.PointLight(0xffe4b1,42,7,2);lampLight.position.set(x,4.15,0);scene.add(lampLight);
   }
-  const key=new THREE.DirectionalLight(0xffe4c2,3.6);key.position.set(-4,10,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;key.shadow.bias=-.0003;scene.add(key);
+  const key=new THREE.DirectionalLight(0xffe4c2,3.6);key.position.set(-4,10,5);key.castShadow=true;key.shadow.mapSize.set(window.innerWidth<700?1024:2048,window.innerWidth<700?1024:2048);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;key.shadow.bias=-.0003;scene.add(key);
   const fill=new THREE.PointLight(0x5af0a0,28,18);fill.position.set(4,5,-3);scene.add(fill);
   const soft=new THREE.PointLight(0xffc77a,14,16);soft.position.set(-5,3,4);scene.add(soft);
   function mat(color,rough=.5,metal=0,extra={}){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,...extra})}
