@@ -68,6 +68,7 @@ canvas{border:7px solid #704a2a;box-shadow:0 18px 35px #0008,0 0 0 2px #c2945b55
 .power-track{height:7px;flex:1;min-width:80px;background:#1c3024;border:1px solid #35543d;border-radius:99px;overflow:hidden}
 .power-track i{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#36d982,#f4c86a,#ff785f);box-shadow:0 0 12px #35df8b66;transition:width .06s}
 @media(max-width:560px){.shot-power{width:100%;order:0}.table-controls .actions{width:100%}.table-controls .actions .btn{flex:1}}.spin-control{display:flex;align-items:center;gap:8px;color:#9bb7a5;font-size:9px;font-weight:900;letter-spacing:.1em}.spin-control input{width:92px;accent-color:#32e68b}.spin-control span{min-width:28px;color:#c0ffda;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.spin-control{flex:1;justify-content:space-between;gap:4px;font-size:8px;letter-spacing:.04em}.spin-control input{width:68px}}
 
 .match-strip{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:13px 20px;background:linear-gradient(90deg,#0b1b12,#142b1d 50%,#0b1b12);border-bottom:1px solid #294633}
 .match-player{display:flex;align-items:center;gap:10px;min-width:0}
@@ -98,7 +99,7 @@ canvas{border:7px solid #704a2a;box-shadow:0 18px 35px #0008,0 0 0 2px #c2945b55
  <div class="match-player match-right"><div class="match-avatar gold">15</div><div><strong>RACK COMPLETO</strong><small>15 BOLAS + BRANCA</small></div><span class="live-dot"></span></div>
 </div>
 <div class="table-wrap"><canvas id="pool" width="1000" height="560" aria-label="Mesa de sinuca interativa"></canvas></div>
-<div class="table-controls"><div class="hint" id="hint">Arraste na mesa para mirar e ajustar a força; toque em Dar tacada.</div><div class="shot-power"><span>FORÇA DA TACADA</span><div class="power-track"><i id="powerFill"></i></div></div><label class="spin-control">EFEITO <input id="spin" type="range" min="-100" max="100" value="0" step="10" aria-label="Efeito lateral da tacada"><span id="spinValue">0</span></label><div class="camera-zoom"><button class="btn" id="rotateLeft" aria-label="Girar câmera para a esquerda">↶</button><button class="btn" id="rotateRight" aria-label="Girar câmera para a direita">↷</button><button class="btn" id="zoomOut" aria-label="Afastar câmera">−</button><button class="btn" id="zoomIn" aria-label="Aproximar câmera">+</button></div><div class="actions"><button class="btn" id="reset">↻ Reiniciar</button><button class="btn primary" id="shoot">Dar tacada</button></div></div></section>
+<div class="table-controls"><div class="hint" id="hint">Arraste na mesa para mirar e ajustar a força; toque em Dar tacada.</div><div class="shot-power"><span>FORÇA DA TACADA</span><div class="power-track"><i id="powerFill"></i></div></div><label class="spin-control">EFEITO LATERAL <input id="spin" type="range" min="-100" max="100" value="0" step="10" aria-label="Efeito lateral da tacada"><span id="spinValue">0</span></label><label class="spin-control">AVANÇO / RETROCESSO <input id="topSpin" type="range" min="-100" max="100" value="0" step="10" aria-label="Avanço e retrocesso da bola branca"><span id="topSpinValue">0</span></label><div class="camera-zoom"><button class="btn" id="rotateLeft" aria-label="Girar câmera para a esquerda">↶</button><button class="btn" id="rotateRight" aria-label="Girar câmera para a direita">↷</button><button class="btn" id="zoomOut" aria-label="Afastar câmera">−</button><button class="btn" id="zoomIn" aria-label="Aproximar câmera">+</button></div><div class="actions"><button class="btn" id="reset">↻ Reiniciar</button><button class="btn primary" id="shoot">Dar tacada</button></div></div></section>
 <aside class="side"><section class="panel"><div class="panel-head"><div><h2>Seu desempenho</h2><div class="sub">Estatísticas deste treino</div></div><span class="pill">TREINO</span></div><div class="stat-grid"><div class="stat"><strong id="shots">0</strong><span>Tacadas</span></div><div class="stat"><strong id="potted">0</strong><span>Bolas encaçapadas</span></div><div class="stat"><strong>—</strong><span>Vitórias online</span></div><div class="stat"><strong>—</strong><span>Posição no ranking</span></div></div></section>
 <section class="panel"><div class="panel-head"><div><h2>Salas em destaque</h2><div class="sub">Prévia da comunidade</div></div><button class="ghost" id="allRooms">Ver todas →</button></div><div class="room-list"><div class="room"><div><strong>Partida rápida</strong><small>1 contra 1 · iniciante</small></div><span class="pill">EM BREVE</span></div><div class="room"><div><strong>Mesa dos veteranos</strong><small>1 contra 1 · avançado</small></div><span class="pill">EM BREVE</span></div><div class="room"><div><strong>Sala privada</strong><small>Convide um amigo</small></div><span class="pill">EM BREVE</span></div></div></section></aside></main>
 <section class="bottom"><article class="panel feature"><div class="feature-icon">🎯</div><strong>Mira e controle</strong><p>Treine o ângulo e a força de cada tacada na mesa interativa.</p></article><article class="panel feature"><div class="feature-icon">🏆</div><strong>Ranking competitivo</strong><p>Classificação e temporadas serão ativadas com o modo online.</p></article><article class="panel feature"><div class="feature-icon">🤝</div><strong>Jogue com amigos</strong><p>Salas privadas e partidas online estão no próximo estágio.</p></article></section>
@@ -111,6 +112,7 @@ function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}function pos(
 </script>
 <script type="module">
 import { resolveShot } from './src/game-rules.js';
+import { getRenderProfile } from './src/render-quality.js';
 const modules=await Promise.all([
  import('three'),
  import('three/addons/environments/RoomEnvironment.js'),
@@ -128,10 +130,17 @@ const [THREE,{RoomEnvironment}]=modules;
  const host=original.parentElement,canvas=document.getElementById('pool3d')||document.createElement('canvas');
  canvas.id='pool3d';canvas.setAttribute('aria-label','Mesa 3D de sinuca 8 Ball');if(!canvas.parentElement)host.appendChild(canvas);
  try{
+  const deviceCapabilities={
+   hardwareConcurrency:navigator.hardwareConcurrency||8,
+   deviceMemory:navigator.deviceMemory||8,
+  };
+  let renderProfile=getRenderProfile({
+   ...deviceCapabilities,viewportWidth:window.innerWidth,devicePixelRatio:window.devicePixelRatio||1,
+  });
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x07110c);scene.fog=new THREE.Fog(0x07110c,15,32);
   const camera=new THREE.PerspectiveCamera(29,1,.1,100);camera.position.set(0,8.6,9.7);const cameraTarget=new THREE.Vector3(0,.1,0);camera.lookAt(cameraTarget);let cameraRadius=camera.position.distanceTo(cameraTarget);
-  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});original.style.display='none';
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:renderProfile.antialias,alpha:false,powerPreference:renderProfile.tier==='low'?'low-power':'high-performance'});original.style.display='none';
+  renderer.setPixelRatio(renderProfile.pixelRatio);renderer.shadowMap.enabled=renderProfile.shadows;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
   const environmentGenerator=new THREE.PMREMGenerator(renderer);
   const roomEnvironment=new RoomEnvironment(renderer);
   const environmentTarget=environmentGenerator.fromScene(roomEnvironment,.04);
@@ -144,21 +153,20 @@ const [THREE,{RoomEnvironment}]=modules;
    const cable=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.05,10),lampMetal);cable.position.set(x,5.15,0);scene.add(cable);
    const shade=new THREE.Mesh(new THREE.CylinderGeometry(.28,.62,.34,40,1,true),lampShade);shade.position.set(x,4.58,0);shade.castShadow=true;scene.add(shade);
    const diffuser=new THREE.Mesh(new THREE.CircleGeometry(.55,40),new THREE.MeshBasicMaterial({color:0xffe8bd,transparent:true,opacity:.9,side:THREE.DoubleSide}));diffuser.rotation.x=-Math.PI/2;diffuser.position.set(x,4.405,0);scene.add(diffuser);
-   const lampLight=new THREE.PointLight(0xffe4b1,42,7,2);lampLight.position.set(x,4.15,0);scene.add(lampLight);
+   if(renderProfile.tier!=='low'||x===0){const lampLight=new THREE.PointLight(0xffe4b1,42,7,2);lampLight.position.set(x,4.15,0);scene.add(lampLight)}
   }
-  const key=new THREE.DirectionalLight(0xffe4c2,3.6);key.position.set(-4,10,5);key.castShadow=true;key.shadow.mapSize.set(window.innerWidth<700?1024:2048,window.innerWidth<700?1024:2048);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;key.shadow.bias=-.0003;scene.add(key);
-  const fill=new THREE.PointLight(0x5af0a0,28,18);fill.position.set(4,5,-3);scene.add(fill);
-  const soft=new THREE.PointLight(0xffc77a,14,16);soft.position.set(-5,3,4);scene.add(soft);
+  const key=new THREE.DirectionalLight(0xffe4c2,3.6);key.position.set(-4,10,5);key.castShadow=renderProfile.shadows;key.shadow.mapSize.set(renderProfile.shadowMapSize,renderProfile.shadowMapSize);key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;key.shadow.bias=-.0003;scene.add(key);
+  if(renderProfile.tier!=='low'){const fill=new THREE.PointLight(0x5af0a0,28,18);fill.position.set(4,5,-3);scene.add(fill);const soft=new THREE.PointLight(0xffc77a,14,16);soft.position.set(-5,3,4);scene.add(soft)}
   function mat(color,rough=.5,metal=0,extra={}){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,...extra})}
   function texture(kind){
-   const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');
-   if(kind==='wood'){x.fillStyle='#57331f';x.fillRect(0,0,512,512);for(let i=0;i<900;i++){const y=Math.random()*512;x.strokeStyle=i%3?'rgba(220,157,91,.07)':'rgba(20,8,2,.16)';x.lineWidth=Math.random()*3+0.3;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(130,y-12,340,y+12,512,y+(Math.random()-.5)*20);x.stroke()}}
-   else{x.fillStyle='#08713e';x.fillRect(0,0,512,512);for(let i=0;i<15000;i++){const a=Math.random()*.12;x.fillStyle=Math.random()>.5?'rgba(210,255,224,'+a+')':'rgba(0,25,12,'+a+')';x.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*2,1)}}
+   const size=renderProfile.textureSize,c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),scale=size/512;
+   if(kind==='wood'){x.fillStyle='#57331f';x.fillRect(0,0,size,size);for(let i=0;i<Math.round(900*scale);i++){const y=Math.random()*size;x.strokeStyle=i%3?'rgba(220,157,91,.07)':'rgba(20,8,2,.16)';x.lineWidth=(Math.random()*3+0.3)*scale;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(130*scale,y-12*scale,340*scale,y+12*scale,size,y+(Math.random()-.5)*20*scale);x.stroke()}}
+   else{x.fillStyle='#08713e';x.fillRect(0,0,size,size);for(let i=0;i<Math.round(15000*scale*scale);i++){const a=Math.random()*.12;x.fillStyle=Math.random()>.5?'rgba(210,255,224,'+a+')':'rgba(0,25,12,'+a+')';x.fillRect(Math.random()*size,Math.random()*size,(1+Math.random()*2)*scale,1*scale)}}
    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t
   }
   const wood=mat(0xffffff,.31,0,{map:texture('wood')});const felt=mat(0xffffff,.96,0,{map:texture('felt')});
   const brass=mat(0xc18b4d,.25,.72),rubber=mat(0x073b29,.85),black=mat(0x030705,.22);
-  const floorTex=texture('wood');floorTex.repeat.set(14,14);
+  const floorTex=wood.map.clone();floorTex.repeat.set(14,14);floorTex.needsUpdate=true;
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0xffffff,.72,0,{map:floorTex}));ground.rotation.x=-Math.PI/2;ground.position.y=-1.25;ground.receiveShadow=true;scene.add(ground);
   const rug=mat(0x10271c,.98);block(13,.045,8.2,rug,0,-1.225,0);
   for(const z of [-4.02,4.02])block(12.8,.012,.025,brass,0,-1.197,z);
@@ -213,14 +221,39 @@ const [THREE,{RoomEnvironment}]=modules;
   }
   const colors={1:0xf4d33e,2:0x2878d0,3:0xd94a43,4:0x612b9b,5:0xe98528,6:0x269b61,7:0x8b2634,8:0x101010,9:0xf4d33e,10:0x2878d0,11:0xd94a43,12:0x612b9b,13:0xe98528,14:0x269b61,15:0x8b2634};
   const balls=[],pocketing=[],ballGeo=new THREE.SphereGeometry(.17,36,28);
-  let currentPlayer=1,groups={1:null,2:null},firstContact=null,shotPots=[],eightPotted=false,gameOver=false,ballInHand=false,shotOwnRemainingStart=0,sideSpin=0;let breakRailBalls=new Set();
+  let currentPlayer=1,groups={1:null,2:null},firstContact=null,shotPots=[],eightPotted=false,gameOver=false,ballInHand=false,shotOwnRemainingStart=0,sideSpin=0,topSpin=0;let breakRailBalls=new Set();
   function disposeBall(b){if(!b?.mesh)return;b.mesh.traverse(o=>{if(o.geometry&&o.geometry!==ballGeo&&!o.isSprite)o.geometry.dispose();if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.map)m.map.dispose();m.dispose()}}});}
+  function numberPatch(number){
+   const radius=.064,ballRadius=.17,segments=32,rings=4,positions=[0,ballRadius+.001,0],uvs=[.5,.5],indices=[];
+   for(let ring=1;ring<=rings;ring++)for(let segment=0;segment<segments;segment++){
+    const angle=segment/segments*Math.PI*2,r=radius*ring/rings,x=Math.cos(angle)*r,z=Math.sin(angle)*r;
+    positions.push(x,Math.sqrt(ballRadius*ballRadius-r*r)+.001,z);
+    uvs.push(.5+x/(radius*2),.5+z/(radius*2));
+   }
+   for(let segment=0;segment<segments;segment++)indices.push(0,1+((segment+1)%segments),1+segment);
+   for(let ring=1;ring<rings;ring++){
+    const inner=1+(ring-1)*segments,outer=1+ring*segments;
+    for(let segment=0;segment<segments;segment++){
+     const next=(segment+1)%segments,a=inner+segment,b=inner+next,c=outer+segment,d=outer+next;
+     indices.push(a,d,c,a,b,d);
+    }
+   }
+   const geometry=new THREE.BufferGeometry();
+   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+   geometry.setIndex(indices);geometry.computeVertexNormals();
+   const label=document.createElement('canvas');label.width=label.height=128;
+   const cx=label.getContext('2d');cx.fillStyle='#f8f7ef';cx.beginPath();cx.arc(64,64,62,0,Math.PI*2);cx.fill();
+   cx.fillStyle='#161b17';cx.font='bold 75px Arial';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(number,64,67);
+   const texture=new THREE.CanvasTexture(label);texture.colorSpace=THREE.SRGBColorSpace;
+   return new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
+  }
   function addBall(n,x,z){
    const color=colors[n]??0xf8f5e9,base=new THREE.MeshPhysicalMaterial({color:n>=9?0xf7f3e8:color,roughness:.14,metalness:.015,clearcoat:1,clearcoatRoughness:.06});
    const mesh=new THREE.Mesh(ballGeo,base);mesh.position.set(x,.39,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
    if(n>=9){const stripe=new THREE.Mesh(new THREE.SphereGeometry(.172,48,16,0,Math.PI*2,Math.PI/2-.34,.68),mat(color,.22));mesh.add(stripe)}
-   if(n>0){const label=document.createElement('canvas');label.width=128;label.height=128;const cx=label.getContext('2d');cx.fillStyle='#f8f7ef';cx.beginPath();cx.arc(64,64,59,0,Math.PI*2);cx.fill();cx.fillStyle='#161b17';cx.font='bold 75px Arial';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(n,64,67);const tex=new THREE.CanvasTexture(label);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(.125,.125,1);sprite.position.set(0,.168,0);mesh.add(sprite)}
-   balls.push({n,mesh,x,z,vx:0,vz:0,spin:0})
+   if(n>0)mesh.add(numberPatch(n));
+   balls.push({n,mesh,x,z,vx:0,vz:0,spin:0,topSpin:0})
   }
   function rack(){for(const p of pocketing){scene.remove(p.mesh);disposeBall({mesh:p.mesh})}pocketing.length=0;for(const b of balls){scene.remove(b.mesh);disposeBall(b)}balls.length=0;breakRailBalls.clear();addBall(0,-2.25,0);const order=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15];let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const n=order[k++];addBall(n,1.65+row*.35,(col-row/2)*.36)}currentPlayer=1;groups={1:null,2:null};firstContact=null;shotPots=[];eightPotted=false;gameOver=false;ballInHand=false}
   rack();
@@ -274,7 +307,7 @@ const [THREE,{RoomEnvironment}]=modules;
    const p=point(e);if(!p)return;
    if(ballInHand){
     const white=balls.find(v=>v.n===0);
-    if(white&&Math.abs(p.x)<4.35&&Math.abs(p.z)<2.15&&!pocketSpots.some(([x,z])=>Math.hypot(x-p.x,z-p.z)<.46)&&!balls.some(o=>o!==white&&Math.hypot(o.x-p.x,o.z-p.z)<.36)){white.x=p.x;white.z=p.z;white.vx=white.vz=white.spin=0;white.mesh.position.set(p.x,.39,p.z);ballInHand=false;document.getElementById('hint').textContent='Branca posicionada. Faça sua tacada.'}
+    if(white&&Math.abs(p.x)<4.35&&Math.abs(p.z)<2.15&&!pocketSpots.some(([x,z])=>Math.hypot(x-p.x,z-p.z)<.46)&&!balls.some(o=>o!==white&&Math.hypot(o.x-p.x,o.z-p.z)<.36)){white.x=p.x;white.z=p.z;white.vx=white.vz=white.spin=white.topSpin=0;white.mesh.position.set(p.x,.39,p.z);ballInHand=false;document.getElementById('hint').textContent='Branca posicionada. Faça sua tacada.'}
     else{document.getElementById('hint').textContent='Escolha um espaço livre na mesa para posicionar a branca.'}
     return
    }
@@ -327,7 +360,7 @@ const [THREE,{RoomEnvironment}]=modules;
     else{orbiting=false;pinchDistance=0}
    }
   });
-  function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim||gameOver)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);if(l<.08){aim=null;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';return}const own=groups[currentPlayer];shotOwnRemainingStart=own===null?0:balls.filter(v=>own==='lisas'?v.n>=1&&v.n<=7:v.n>=9&&v.n<=15).length;aim=null;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';firstContact=null;shotPots=[];eightPotted=false;scratchPending=false;shotRailHit=false;breakRailBalls.clear();cueDir.set(dx/l,0,dz/l);cueStart.copy(cue.position);cueJab=.095;cue.visible=true;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;b.spin=sideSpin/100*force*.9;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='JOGADOR '+currentPlayer+' • TACANDO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
+  function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim||gameOver)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);if(l<.08){aim=null;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';return}const own=groups[currentPlayer];shotOwnRemainingStart=own===null?0:balls.filter(v=>own==='lisas'?v.n>=1&&v.n<=7:v.n>=9&&v.n<=15).length;aim=null;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';firstContact=null;shotPots=[];eightPotted=false;scratchPending=false;shotRailHit=false;breakRailBalls.clear();cueDir.set(dx/l,0,dz/l);cueStart.copy(cue.position);cueJab=.14;cue.visible=true;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;b.spin=sideSpin/100*force*.9;b.topSpin=topSpin/100*force;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='JOGADOR '+currentPlayer+' • TACANDO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
   function physics(dt){
    let moving=false;
    const friction=Math.pow(.994,dt*60),spinFriction=Math.pow(.975,dt*60),ballRadius=.17;
@@ -341,7 +374,8 @@ const [THREE,{RoomEnvironment}]=modules;
      b.vx-=vz*curve;b.vz+=vx*curve;b.spin*=spinFriction;
      if(Math.abs(b.spin)<.004)b.spin=0;
     }
-    if(Math.hypot(b.vx,b.vz)>.018||Math.abs(b.spin)>.02)moving=true;else b.vx=b.vz=b.spin=0;
+    if(b.topSpin){b.topSpin*=spinFriction;if(Math.abs(b.topSpin)<.004)b.topSpin=0}
+    if(Math.hypot(b.vx,b.vz)>.018||Math.abs(b.spin)>.02||Math.abs(b.topSpin)>.02)moving=true;else b.vx=b.vz=b.spin=b.topSpin=0;
    }
    for(let i=0;i<balls.length;i++){
     const b=balls[i];
@@ -374,6 +408,11 @@ const [THREE,{RoomEnvironment}]=modules;
       b.vx-=nz*spinTransfer;b.vz+=nx*spinTransfer;
       o.vx+=nz*spinTransfer;o.vz-=nx*spinTransfer;
       b.spin*=.78;o.spin+=spinTransfer*3;
+      const cueBall=b.n===0?b:o.n===0?o:null;
+      if(cueBall&&cueBall.topSpin){
+       const direction=cueBall===b?1:-1,kick=THREE.MathUtils.clamp(cueBall.topSpin*.14,-.3,.3)*direction;
+       cueBall.vx+=nx*kick;cueBall.vz+=nz*kick;cueBall.topSpin*=.35;
+      }
      }
      moving=true;
     }
@@ -415,7 +454,7 @@ const [THREE,{RoomEnvironment}]=modules;
    if(b.n===0){
     const spot=findFreeBallPosition(-2.25,0,b);
     if(spot){b.x=spot.x;b.z=spot.z}
-    b.vx=b.vz=b.spin=0;b.mesh.position.set(b.x,.39,b.z);scratchPending=true;ballInHand=true;
+    b.vx=b.vz=b.spin=b.topSpin=0;b.mesh.position.set(b.x,.39,b.z);scratchPending=true;ballInHand=true;
    }else{
     const index=balls.indexOf(b);
     if(index!==-1){
@@ -445,7 +484,7 @@ const [THREE,{RoomEnvironment}]=modules;
    }
    if(outcome.foul&&outcome.ballInHand){
     const cueBall=balls.find(v=>v.n===0);
-    if(cueBall){const spot=findFreeBallPosition(-2.25,0,cueBall);if(spot){cueBall.x=spot.x;cueBall.z=spot.z}cueBall.vx=cueBall.vz=cueBall.spin=0;cueBall.mesh.position.set(cueBall.x,.39,cueBall.z)}
+    if(cueBall){const spot=findFreeBallPosition(-2.25,0,cueBall);if(spot){cueBall.x=spot.x;cueBall.z=spot.z}cueBall.vx=cueBall.vz=cueBall.spin=cueBall.topSpin=0;cueBall.mesh.position.set(cueBall.x,.39,cueBall.z)}
    }
    document.getElementById('turnLabel').textContent=gameOver?'FIM DE JOGO':'JOGADOR '+currentPlayer+' • SUA VEZ';
    document.getElementById('hint').textContent=outcome.message||'Arraste para mirar e toque em Dar tacada.';
@@ -453,8 +492,8 @@ const [THREE,{RoomEnvironment}]=modules;
    shotRailHit=false;
   }
  }
- document.getElementById('reset').onclick=()=>{shots=potted=0;active=false;aim=null;drag=false;dragPointerId=null;orbiting=false;orbitPointerId=null;activeTouches.clear();pinchDistance=0;sideSpin=0;const spinInput=document.getElementById('spin'),spinValue=document.getElementById('spinValue');if(spinInput)spinInput.value='0';if(spinValue)spinValue.textContent='0';scratchPending=false;cueJab=0;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';document.getElementById('shots').textContent='0';document.getElementById('potted').textContent='0';document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Partida reiniciada. Jogador 1 começa com a mesa aberta.';rack()};
- const spinInput=document.getElementById('spin'),spinValue=document.getElementById('spinValue');if(spinInput)spinInput.addEventListener('input',()=>{sideSpin=Number(spinInput.value)||0;if(spinValue)spinValue.textContent=String(sideSpin)});
+ document.getElementById('reset').onclick=()=>{shots=potted=0;active=false;aim=null;drag=false;dragPointerId=null;orbiting=false;orbitPointerId=null;activeTouches.clear();pinchDistance=0;sideSpin=topSpin=0;const spinInput=document.getElementById('spin'),spinValue=document.getElementById('spinValue'),topSpinInput=document.getElementById('topSpin'),topSpinValue=document.getElementById('topSpinValue');if(spinInput)spinInput.value='0';if(spinValue)spinValue.textContent='0';if(topSpinInput)topSpinInput.value='0';if(topSpinValue)topSpinValue.textContent='0';scratchPending=false;cueJab=0;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';document.getElementById('shots').textContent='0';document.getElementById('potted').textContent='0';document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Partida reiniciada. Jogador 1 começa com a mesa aberta.';rack()};
+ const spinInput=document.getElementById('spin'),spinValue=document.getElementById('spinValue'),topSpinInput=document.getElementById('topSpin'),topSpinValue=document.getElementById('topSpinValue');if(spinInput)spinInput.addEventListener('input',()=>{sideSpin=Number(spinInput.value)||0;if(spinValue)spinValue.textContent=String(sideSpin)});if(topSpinInput)topSpinInput.addEventListener('input',()=>{topSpin=Number(topSpinInput.value)||0;if(topSpinValue)topSpinValue.textContent=String(topSpin)});
  document.getElementById('shoot').onclick=()=>{if(aim)strike();else document.getElementById('hint').textContent='Arraste na mesa para mirar antes de tacar.'};
  const orbitOffset=camera.position.clone().sub(cameraTarget),orbitSpherical=new THREE.Spherical().setFromVector3(orbitOffset);let orbitYaw=orbitSpherical.theta,orbitPhi=orbitSpherical.phi;
   function updateCamera(){camera.position.copy(cameraTarget).add(new THREE.Vector3().setFromSphericalCoords(cameraRadius,orbitPhi,orbitYaw));camera.lookAt(cameraTarget)}
@@ -463,14 +502,23 @@ const [THREE,{RoomEnvironment}]=modules;
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY > 0 ? 0.65 : -0.65)},{passive:false});
   document.getElementById('zoomIn').onclick=()=>zoomBy(-.75);document.getElementById('zoomOut').onclick=()=>zoomBy(.75);
   document.getElementById('rotateLeft').onclick=()=>orbitBy(-90,0);document.getElementById('rotateRight').onclick=()=>orbitBy(90,0);
-  function resize(){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<700?1.35:1.7));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+  function resize(){
+   const nextProfile=getRenderProfile({...deviceCapabilities,viewportWidth:window.innerWidth,devicePixelRatio:window.devicePixelRatio||1});
+   if(nextProfile.shadowMapSize!==renderProfile.shadowMapSize){
+    key.shadow.map?.dispose();key.shadow.map=null;key.shadow.mapSize.set(nextProfile.shadowMapSize,nextProfile.shadowMapSize);
+   }
+   renderProfile=nextProfile;
+   const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
+   renderer.setPixelRatio(renderProfile.pixelRatio);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  }
  if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);resize();
  if(import.meta.env.DEV&&new URLSearchParams(location.search).get('test')==='1'){
   const snapshot=()=>({
-   balls:balls.map(({n,x,z,vx,vz,spin})=>({n,x,z,vx,vz,spin})),
+   balls:balls.map(({n,x,z,vx,vz,spin,topSpin})=>({n,x,z,vx,vz,spin,topSpin})),
    groups:{...groups},currentPlayer,gameOver,ballInHand,firstContact,
-   shots,potted,sideSpin,active,aim:aim?{...aim}:null,
+   shots,potted,sideSpin,topSpin,active,aim:aim?{...aim}:null,
    camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z,radius:cameraRadius},
+   renderProfile:{...renderProfile},
   });
   window.__SINUCACLUB_TEST__={
    snapshot,
@@ -493,18 +541,21 @@ const [THREE,{RoomEnvironment}]=modules;
    stepPhysics(steps=1){for(let i=0;i<steps;i++){active=true;physics(1/120)}return snapshot()},
   };
  }
- const clock=new THREE.Timer();let physicsAccumulator=0;const fixedStep=1/120;
- function loop(){
+ let physicsAccumulator=0,lastRenderTimestamp=null;const fixedStep=1/120;
+ document.addEventListener('visibilitychange',()=>{lastRenderTimestamp=null;physicsAccumulator=0});
+ function loop(timestamp=performance.now()){
   requestAnimationFrame(loop);
-  clock.update();
-  const frameDt=Math.min(clock.getDelta(),.05);
+  if(document.hidden){lastRenderTimestamp=null;return}
+  if(lastRenderTimestamp!==null&&timestamp-lastRenderTimestamp<1000/renderProfile.targetFps)return;
+  const frameDt=lastRenderTimestamp===null?0:Math.min((timestamp-lastRenderTimestamp)/1000,.05);
+  lastRenderTimestamp=timestamp;
   if(active){
    physicsAccumulator=Math.min(physicsAccumulator+frameDt,.1);
    let count=0;
    while(physicsAccumulator>=fixedStep&&active&&count<8){physics(fixedStep);physicsAccumulator-=fixedStep;count++}
    if(count===8&&physicsAccumulator>=fixedStep)physicsAccumulator=0;
   }else physicsAccumulator=0;
-  if(cueJab>0){const t=1-cueJab/.095;cue.position.copy(cueStart).addScaledVector(cueDir,.13*t);cueJab-=frameDt;if(cueJab<=0){cueJab=0;cue.visible=false}}
+  if(cueJab>0){const t=THREE.MathUtils.clamp(1-cueJab/.14,0,1),eased=1-Math.pow(1-t,3);cue.position.copy(cueStart).addScaledVector(cueDir,.2*eased);cueJab-=frameDt;if(cueJab<=0){cueJab=0;cue.visible=false}}
   for(let i=pocketing.length-1;i>=0;i--){const p=pocketing[i];p.time+=frameDt;const scale=Math.max(.03,1-p.time/.28);p.mesh.scale.setScalar(scale);p.mesh.position.y=.39-p.time*1.5;if(p.time>=.28){scene.remove(p.mesh);disposeBall({mesh:p.mesh});pocketing.splice(i,1)}}
   renderer.render(scene,camera)
  }

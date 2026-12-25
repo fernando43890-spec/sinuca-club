@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test';
 
 test('home page loads and starts the 3D table', async ({ page }) => {
   const errors = [];
+  const consoleErrors = [];
   page.on('console', (message) => {
-    if (message.type() === 'error') console.error(`[browser] ${message.text()}`);
+    if (message.type() === 'error') consoleErrors.push(message.text());
   });
   page.on('pageerror', (error) => errors.push(error.message));
 
@@ -12,6 +13,7 @@ test('home page loads and starts the 3D table', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => Boolean(window.__SINUCACLUB_TEST__)), { timeout: 30_000 }).toBe(true);
   await expect(page.locator('#pool3d')).toBeVisible();
   expect(errors).toEqual([]);
+  expect(consoleErrors).toEqual([]);
 });
 
 test('Three.js startup failure keeps the 2D fallback available', async ({ page }) => {
@@ -141,6 +143,18 @@ test('touch pinch orbits and zooms, survives one-finger continuation, and ignore
     send('pointerup', 1, 155, 158);
     send('pointerup', 3, 340, 250);
   });
+
+  for (const [width, height] of [[360, 740], [390, 844], [768, 1024], [1366, 900]]) {
+    await page.setViewportSize({ width, height });
+    const layout = await page.evaluate(() => ({
+      viewportWidth: document.documentElement.clientWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      tableWidth: document.querySelector('#pool3d').getBoundingClientRect().width,
+    }));
+    expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
+    expect(layout.tableWidth).toBeGreaterThan(0);
+    expect(layout.tableWidth).toBeLessThanOrEqual(layout.viewportWidth);
+  }
 });
 
 test('pointer cancellation and lost capture clear the staged aim safely', async ({ page }) => {
@@ -282,17 +296,18 @@ test('a scratched cue ball is returned to a valid ball-in-hand position', async 
     game.setGameState({
       shots: 1,
       balls: [
-        { n: 0, x: -4.65, z: -2.4, vx: 0, vz: 0 },
+        { n: 0, x: -4.65, z: -2.4, vx: 0, vz: 0, topSpin: 1 },
         { n: 1, x: 2, z: 0, vx: 0, vz: 0 },
       ],
     });
-    return game.stepPhysics();
+    return game.stepPhysics(2);
   });
   const cueBall = state.balls.find((ball) => ball.n === 0);
   expect(state.ballInHand).toBe(true);
   expect(state.currentPlayer).toBe(2);
   expect(cueBall.x).toBeGreaterThan(-4.45);
   expect(Math.hypot(cueBall.x + 4.65, cueBall.z + 2.4)).toBeGreaterThanOrEqual(0.46);
+  expect(cueBall.topSpin).toBe(0);
 });
 
 test('side-spin slider applies spin to the cue ball at shot time', async ({ page }) => {
@@ -300,6 +315,10 @@ test('side-spin slider applies spin to the cue ball at shot time', async ({ page
   await expect.poll(() => page.evaluate(() => Boolean(window.__SINUCACLUB_TEST__))).toBe(true);
   await page.locator('#spin').evaluate((input) => {
     input.value = '80';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.locator('#topSpin').evaluate((input) => {
+    input.value = '50';
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
   await page.evaluate(() => {
@@ -312,9 +331,52 @@ test('side-spin slider applies spin to the cue ball at shot time', async ({ page
   });
   const cueBall = await page.evaluate(() => window.__SINUCACLUB_TEST__.snapshot().balls[0]);
   expect(cueBall.spin).toBeGreaterThan(0);
+  expect(cueBall.topSpin).toBeGreaterThan(0);
   await expect(page.locator('#spinValue')).toHaveText('80');
+  await expect(page.locator('#topSpinValue')).toHaveText('50');
 });
 
+test('top-spin and back-spin change cue-ball follow-through after contact', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect.poll(() => page.evaluate(() => Boolean(window.__SINUCACLUB_TEST__))).toBe(true);
+  const results = await page.evaluate(() => {
+    const game = window.__SINUCACLUB_TEST__;
+    const velocityAfterContact = (topSpin) => {
+      game.setGameState({
+        shots: 2,
+        balls: [
+          { n: 0, x: -0.171, z: 0, vx: 1, vz: 0, topSpin },
+          { n: 1, x: 0, z: 0, vx: 0, vz: 0 },
+        ],
+      });
+      return game.stepPhysics().balls[0].vx;
+    };
+    return {
+      backSpin: velocityAfterContact(-1),
+      neutral: velocityAfterContact(0),
+      topSpin: velocityAfterContact(1),
+    };
+  });
+
+  expect(results.topSpin).toBeGreaterThan(results.neutral);
+  expect(results.backSpin).toBeLessThan(results.neutral);
+});
+
+test('low-capability devices use the reduced rendering profile', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, get: () => 2 });
+    Object.defineProperty(navigator, 'deviceMemory', { configurable: true, get: () => 2 });
+  });
+  await page.goto('/?test=1');
+  await expect.poll(() => page.evaluate(() => Boolean(window.__SINUCACLUB_TEST__)), { timeout: 30_000 }).toBe(true);
+  const profile = await page.evaluate(() => window.__SINUCACLUB_TEST__.snapshot().renderProfile);
+  expect(profile.tier).toBe('low');
+  expect(profile.targetFps).toBe(30);
+  expect(profile.pixelRatio).toBeLessThanOrEqual(1);
+  expect(profile.shadowMapSize).toBe(512);
+  expect(profile.shadows).toBe(false);
+  expect(profile.textureSize).toBe(256);
+});
 
 test('the first ball to cross a pocket is used to assign open-table groups', async ({ page }) => {
   await page.goto('/?test=1');
