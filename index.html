@@ -204,7 +204,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
    if(n>0){const label=document.createElement('canvas');label.width=128;label.height=128;const cx=label.getContext('2d');cx.fillStyle='#f8f7ef';cx.beginPath();cx.arc(64,64,59,0,Math.PI*2);cx.fill();cx.fillStyle='#161b17';cx.font='bold 75px Arial';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(n,64,67);const tex=new THREE.CanvasTexture(label);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.scale.set(.125,.125,1);sprite.position.set(0,.168,0);mesh.add(sprite)}
    balls.push({n,mesh,x,z,vx:0,vz:0})
   }
-  function rack(){for(const p of pocketing)scene.remove(p.mesh);pocketing.length=0;for(const b of balls)scene.remove(b.mesh);balls.length=0;addBall(0,-2.25,0);const order=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15];let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const n=order[k++];addBall(n,1.65+row*.35,(col-row/2)*.36)}currentPlayer=1;groups={1:null,2:null};firstContact=null;shotPots=[];eightPotted=false;gameOver=false;ballInHand=false}
+  function rack(){for(const p of pocketing)scene.remove(p.mesh);pocketing.length=0;for(const b of balls)scene.remove(b.mesh);balls.length=0;breakRailBalls.clear();addBall(0,-2.25,0);const order=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15];let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const n=order[k++];addBall(n,1.65+row*.35,(col-row/2)*.36)}currentPlayer=1;groups={1:null,2:null};firstContact=null;shotPots=[];eightPotted=false;gameOver=false;ballInHand=false}
   rack();
   const aimLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xd9ffe7,dashSize:.12,gapSize:.09,transparent:true,opacity:.9}));aimLine.visible=false;scene.add(aimLine);
   const targetMarker=new THREE.Mesh(new THREE.TorusGeometry(.20,.018,8,36),mat(0xd8ffe8,.3,.15));targetMarker.rotation.x=Math.PI/2;targetMarker.visible=false;scene.add(targetMarker);
@@ -212,7 +212,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.021,.021,.07,16),mat(0xe9dfc8,.22));ferrule.position.y=1.58;cue.add(ferrule);
   const cueTip=new THREE.Mesh(new THREE.CylinderGeometry(.019,.019,.055,16),mat(0x30231b,.45));cueTip.position.y=1.64;cue.add(cueTip);
   const grip=new THREE.Mesh(new THREE.CylinderGeometry(.039,.039,.52,20),mat(0x241b16,.58));grip.position.y=-1.12;cue.add(grip);cue.visible=false;scene.add(cue);
-  let aim=null,drag=false,shots=0,potted=0,active=false,cueJab=0,scratchPending=false,shotRailHit=false;const cueStart=new THREE.Vector3(),cueDir=new THREE.Vector3();const powerFill=document.getElementById('powerFill');const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.39),hit=new THREE.Vector3();
+  let aim=null,drag=false,shots=0,potted=0,active=false,cueJab=0,scratchPending=false,shotRailHit=false,breakRailBalls=new Set();const cueStart=new THREE.Vector3(),cueDir=new THREE.Vector3();const powerFill=document.getElementById('powerFill');const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.39),hit=new THREE.Vector3();
   function point(e){const r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera);return ray.ray.intersectPlane(groundPlane,hit)?{x:hit.x,z:hit.z}:null}
   function showCue(){const b=balls.find(v=>v.n===0);if(!b||!aim)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l;cue.visible=true;cue.position.set(b.x-ux*1.75,.42,b.z-uz*1.75);cue.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(ux,0,uz));
    let best=8.5,hitBall=null;for(const o of balls){if(o.n===0)continue;const rx=o.x-b.x,rz=o.z-b.z,proj=rx*ux+rz*uz,side=Math.abs(rx*uz-rz*ux);if(proj>.18&&side<.34&&proj<best){best=proj;hitBall=o}}
@@ -223,11 +223,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   }
   let orbiting=false,orbitX=0,orbitY=0;
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
-  canvas.addEventListener('pointerdown',e=>{if(e.button===2||e.shiftKey){orbiting=true;orbitX=e.clientX;orbitY=e.clientY;canvas.setPointerCapture(e.pointerId);return}if(active||gameOver)return;const p=point(e);if(!p)return;if(ballInHand){const white=balls.find(v=>v.n===0);if(white&&Math.abs(p.x)<4.35&&Math.abs(p.z)<2.15){white.x=p.x;white.z=p.z;white.mesh.position.set(p.x,.39,p.z);ballInHand=false;document.getElementById('hint').textContent='Branca posicionada. Faça sua tacada.'}return}aim=p;drag=true;canvas.setPointerCapture(e.pointerId);showCue()});
+  canvas.addEventListener('pointerdown',e=>{if(e.button===2||e.shiftKey){orbiting=true;orbitX=e.clientX;orbitY=e.clientY;canvas.setPointerCapture(e.pointerId);return}if(active||gameOver)return;const p=point(e);if(!p)return;if(ballInHand){const white=balls.find(v=>v.n===0);if(white&&Math.abs(p.x)<4.35&&Math.abs(p.z)<2.15&&!balls.some(o=>o.n!==0&&Math.hypot(o.x-p.x,o.z-p.z)<.36)){white.x=p.x;white.z=p.z;white.vx=white.vz=0;white.mesh.position.set(p.x,.39,p.z);ballInHand=false;document.getElementById('hint').textContent='Branca posicionada. Faça sua tacada.'}else{document.getElementById('hint').textContent='Escolha um espaço livre na mesa para posicionar a branca.'}return}aim=p;drag=true;canvas.setPointerCapture(e.pointerId);showCue()});
   canvas.addEventListener('pointermove',e=>{if(orbiting){const dx=e.clientX-orbitX,dy=e.clientY-orbitY;orbitX=e.clientX;orbitY=e.clientY;orbitBy(dx,dy)}else if(drag){aim=point(e);showCue()}});
   canvas.addEventListener('pointerup',()=>{if(orbiting){orbiting=false;return}if(drag){drag=false;strike()}});
   canvas.addEventListener('pointercancel',()=>{orbiting=false;drag=false;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%'});
-  function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim||gameOver)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);aim=null;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';if(l<.08){cue.visible=false;return}firstContact=null;shotPots=[];eightPotted=false;scratchPending=false;shotRailHit=false;cueDir.set(dx/l,0,dz/l);cueStart.copy(cue.position);cueJab=.095;cue.visible=true;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='JOGADOR '+currentPlayer+' • TACANDO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
+  function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim||gameOver)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);aim=null;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';if(l<.08){cue.visible=false;return}firstContact=null;shotPots=[];eightPotted=false;scratchPending=false;shotRailHit=false;breakRailBalls.clear();cueDir.set(dx/l,0,dz/l);cueStart.copy(cue.position);cueJab=.095;cue.visible=true;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='JOGADOR '+currentPlayer+' • TACANDO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
   function physics(dt){
    let moving=false;
    const friction=Math.pow(.994,dt*60),ballRadius=.17;
@@ -240,10 +240,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     // quando está alinhada com a boca de uma caçapa; fora dela, rebate no cushion.
     const cornerMouth=Math.abs(b.x)>4.22&&Math.abs(b.z)>2.02;
     const sideMouth=Math.abs(b.x)<.43&&Math.abs(b.z)>2.02;
-    if(b.x< -4.65&&!cornerMouth){b.x=-4.65;b.vx=Math.abs(b.vx)*.91;shotRailHit=true}
-    if(b.x>  4.65&&!cornerMouth){b.x= 4.65;b.vx=-Math.abs(b.vx)*.91;shotRailHit=true}
-    if(b.z< -2.42&&!cornerMouth&&!sideMouth){b.z=-2.42;b.vz=Math.abs(b.vz)*.91;shotRailHit=true}
-    if(b.z>  2.42&&!cornerMouth&&!sideMouth){b.z= 2.42;b.vz=-Math.abs(b.vz)*.91;shotRailHit=true}
+    if(b.x< -4.65&&!cornerMouth){b.x=-4.65;b.vx=Math.abs(b.vx)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
+    if(b.x>  4.65&&!cornerMouth){b.x= 4.65;b.vx=-Math.abs(b.vx)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
+    if(b.z< -2.42&&!cornerMouth&&!sideMouth){b.z=-2.42;b.vz=Math.abs(b.vz)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
+    if(b.z>  2.42&&!cornerMouth&&!sideMouth){b.z= 2.42;b.vz=-Math.abs(b.vz)*.91;if(firstContact!==null){shotRailHit=true;if(b.n!==0)breakRailBalls.add(b.n)}}
     for(let j=i+1;j<balls.length;j++){
      const o=balls[j],dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz),min=ballRadius*2;
      if(d>0&&d<min){
@@ -283,7 +283,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
    const remainingBefore=ownBefore===null?0:balls.filter(v=>ownBefore==='lisas'?v.n>=1&&v.n<=7:v.n>=9&&v.n<=15).length;
    const legalFirst=firstContact!==null&&(ownBefore===null?firstContact!==8:(firstContact===8?remainingBefore===0:(ownBefore==='lisas'?firstContact>=1&&firstContact<=7:firstContact>=9&&firstContact<=15)));
    const noRailAfterContact=firstContact!==null&&!shotRailHit&&shotPots.length===0;
-   const foul=scratchPending||firstContact===null||!legalFirst||noRailAfterContact;
+   const breakFoul=isBreak&&shotPots.length===0&&breakRailBalls.size<4;
+   const foul=scratchPending||firstContact===null||!legalFirst||noRailAfterContact||breakFoul;
    let message='';
    if(eightPotted&&isBreak){
     addBall(8,2.35,0);
