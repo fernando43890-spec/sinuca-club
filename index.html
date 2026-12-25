@@ -107,7 +107,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   }
   const wood=mat(0xffffff,.31,0,{map:texture('wood')});const felt=mat(0xffffff,.96,0,{map:texture('felt')});
   const brass=mat(0xc18b4d,.25,.72),rubber=mat(0x073b29,.85),black=mat(0x030705,.22);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0x111a14,1));ground.rotation.x=-Math.PI/2;ground.position.y=-.8;ground.receiveShadow=true;scene.add(ground);
+  const floorTex=texture('wood');floorTex.repeat.set(14,14);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0xffffff,.72,0,{map:floorTex}));ground.rotation.x=-Math.PI/2;ground.position.y=-1.25;ground.receiveShadow=true;scene.add(ground);
+  const rug=mat(0x10271c,.98);block(13,.045,8.2,rug,0,-1.225,0);
+  for(const z of [-4.02,4.02])block(12.8,.012,.025,brass,0,-1.197,z);
+  for(const x of [-6.4,6.4])block(.025,.012,8.0,brass,x,-1.197,0);
   function block(w,h,d,m,x,y,z,bevel=0){let g=new THREE.BoxGeometry(w,h,d);if(bevel){g=new THREE.BoxGeometry(w,h,d,1,1,1);const p=g.attributes.position;for(let i=0;i<p.count;i++){p.setXYZ(i,THREE.MathUtils.clamp(p.getX(i),-w/2+bevel,w/2-bevel),THREE.MathUtils.clamp(p.getY(i),-h/2+bevel,h/2-bevel),THREE.MathUtils.clamp(p.getZ(i),-d/2+bevel,d/2-bevel))}g.computeVertexNormals()}const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
   // Estrutura robusta, saia de madeira e pés torneados
   block(10.85,.52,6.45,wood,0,-.28,0,.08);block(10.45,.24,6.05,brass,0,-.01,0,.04);
@@ -115,10 +119,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const pocketSpots=[[-4.66,-2.42],[0,-2.52],[4.66,-2.42],[-4.66,2.42],[0,2.52],[4.66,2.42]];
   for(const [px,pz] of pocketSpots){const hole=new THREE.Path();hole.absarc(px,pz,.285,0,Math.PI*2,true);clothShape.holes.push(hole)}
   const clothGeo=new THREE.ExtrudeGeometry(clothShape,{depth:.10,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.012,bevelThickness:.012});clothGeo.rotateX(-Math.PI/2);
-  const clothMesh=new THREE.Mesh(clothGeo,felt);clothMesh.position.y=.16;clothMesh.receiveShadow=true;clothMesh.castShadow=true;scene.add(clothMesh);
+  const clothMesh=new THREE.Mesh(clothGeo,felt);clothMesh.position.y=.11;clothMesh.receiveShadow=true;clothMesh.castShadow=true;scene.add(clothMesh);
   for(const x of [-4.35,4.35])for(const z of [-2.25,2.25]){
    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,.85,24),wood);leg.position.set(x,-.78,z);leg.castShadow=true;scene.add(leg);
-   const foot=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.08,24),brass);foot.position.set(x,-1.2,z);scene.add(foot);
+   const foot=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.08,24),brass);foot.position.set(x,-1.18,z);scene.add(foot);
   }
   // Bordas em madeira com friso metálico e borracha verde
   block(10.1,.29,.34,wood,0,.31,-2.82,.055);block(10.1,.29,.34,wood,0,.31,2.82,.055);
@@ -145,10 +149,13 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   }
   function rack(){for(const b of balls)scene.remove(b.mesh);balls.length=0;addBall(0,-2.25,0);const order=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15];let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){const n=order[k++];addBall(n,1.65+row*.35,(col-row/2)*.36)}}
   rack();
-  const cueMat=mat(0xd8b47b,.28),cue=new THREE.Mesh(new THREE.CylinderGeometry(.018,.038,3.3,18),cueMat);cue.visible=false;scene.add(cue);
+  const cue=new THREE.Group();const cueShaft=new THREE.Mesh(new THREE.CylinderGeometry(.018,.038,3.3,20),mat(0xb9824c,.27));cueShaft.castShadow=true;cue.add(cueShaft);
+  const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.021,.021,.07,16),mat(0xe9dfc8,.22));ferrule.position.y=1.58;cue.add(ferrule);
+  const cueTip=new THREE.Mesh(new THREE.CylinderGeometry(.019,.019,.055,16),mat(0x30231b,.45));cueTip.position.y=1.64;cue.add(cueTip);
+  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.039,.039,.52,20),mat(0x241b16,.58));grip.position.y=-1.12;cue.add(grip);cue.visible=false;scene.add(cue);
   let aim=null,drag=false,shots=0,potted=0,active=false;const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.39),hit=new THREE.Vector3();
   function point(e){const r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera);return ray.ray.intersectPlane(groundPlane,hit)?{x:hit.x,z:hit.z}:null}
-  function showCue(){const b=balls.find(v=>v.n===0);if(!b||!aim)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz)||1;cue.visible=true;cue.position.set(b.x-dx/l*1.75,.42,b.z-dz/l*1.75);cue.rotation.set(Math.PI/2,0,-Math.atan2(dz,dx))}
+  function showCue(){const b=balls.find(v=>v.n===0);if(!b||!aim)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz)||1;cue.visible=true;cue.position.set(b.x-dx/l*1.75,.42,b.z-dz/l*1.75);cue.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/l,0,dz/l))}
   canvas.addEventListener('pointerdown',e=>{if(active)return;const p=point(e);if(p){aim=p;drag=true;canvas.setPointerCapture(e.pointerId);showCue()}});
   canvas.addEventListener('pointermove',e=>{if(drag){aim=point(e);showCue()}});
   canvas.addEventListener('pointerup',()=>{if(drag){drag=false;strike()}});
