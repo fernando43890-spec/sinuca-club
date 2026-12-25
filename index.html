@@ -58,6 +58,11 @@ canvas{border:7px solid #704a2a;box-shadow:0 18px 35px #0008,0 0 0 2px #c2945b55
 @media(max-width:900px){.table-wrap{padding:20px 14px 26px}}
 @media(max-width:560px){.table-wrap{padding:13px 9px 20px}#pool3d{border-radius:12px}}
 
+
+/* Palco da mesa 3D */
+.table-wrap{background:radial-gradient(ellipse at 50% 32%,#315b40 0,#152e20 55%,#07120c 100%);overflow:hidden}
+#pool3d{display:block;width:100%;height:auto;aspect-ratio:16/9;min-height:260px;border-radius:15px;box-shadow:0 28px 48px #000b,0 0 0 2px #c99a5c,0 0 0 8px #4b2d1b,0 0 0 10px #d0a36a55}
+@media(max-width:560px){#pool3d{min-height:210px;border-radius:10px}}
 </style>
 </head>
 <body><div class="shell">
@@ -86,7 +91,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
  canvas.id='pool3d';canvas.setAttribute('aria-label','Mesa 3D de sinuca 8 Ball');if(!canvas.parentElement)host.appendChild(canvas);
  try{
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x07110c);scene.fog=new THREE.Fog(0x07110c,15,32);
-  const camera=new THREE.PerspectiveCamera( thirty=34,1,.1,100);camera.position.set(0,9.8,10.8);camera.lookAt(0,.1,0);
+  const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(0,9.8,10.8);camera.lookAt(0,.1,0);
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
   scene.add(new THREE.HemisphereLight(0xdfffea,0x24150c,2.0));
@@ -106,7 +111,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   function block(w,h,d,m,x,y,z,bevel=0){let g=new THREE.BoxGeometry(w,h,d);if(bevel){g=new THREE.BoxGeometry(w,h,d,1,1,1);const p=g.attributes.position;for(let i=0;i<p.count;i++){p.setXYZ(i,THREE.MathUtils.clamp(p.getX(i),-w/2+bevel,w/2-bevel),THREE.MathUtils.clamp(p.getY(i),-h/2+bevel,h/2-bevel),THREE.MathUtils.clamp(p.getZ(i),-d/2+bevel,d/2-bevel))}g.computeVertexNormals()}const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
   // Estrutura robusta, saia de madeira e pés torneados
   block(10.85,.52,6.45,wood,0,-.28,0,.08);block(10.45,.24,6.05,brass,0,-.01,0,.04);
-  block(9.85,.12,5.35,felt,0,.15,0,.025);
+  const clothShape=new THREE.Shape();clothShape.moveTo(-4.925,-2.675);clothShape.lineTo(4.925,-2.675);clothShape.lineTo(4.925,2.675);clothShape.lineTo(-4.925,2.675);clothShape.closePath();
+  const pocketSpots=[[-4.66,-2.42],[0,-2.52],[4.66,-2.42],[-4.66,2.42],[0,2.52],[4.66,2.42]];
+  for(const [px,pz] of pocketSpots){const hole=new THREE.Path();hole.absarc(px,pz,.285,0,Math.PI*2,true);clothShape.holes.push(hole)}
+  const clothGeo=new THREE.ExtrudeGeometry(clothShape,{depth:.10,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.012,bevelThickness:.012});clothGeo.rotateX(-Math.PI/2);
+  const clothMesh=new THREE.Mesh(clothGeo,felt);clothMesh.position.y=.16;clothMesh.receiveShadow=true;clothMesh.castShadow=true;scene.add(clothMesh);
   for(const x of [-4.35,4.35])for(const z of [-2.25,2.25]){
    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,.85,24),wood);leg.position.set(x,-.78,z);leg.castShadow=true;scene.add(leg);
    const foot=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.08,24),brass);foot.position.set(x,-1.2,z);scene.add(foot);
@@ -117,7 +126,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   block(9.55,.16,.12,rubber,0,.34,-2.59);block(9.55,.16,.12,rubber,0,.34,2.59);
   block(.12,.16,5.05,rubber,-4.82,.34,0);block(.12,.16,5.05,rubber,4.82,.34,0);
   for(const z of [-2.72,2.72]){const line=new THREE.Mesh(new THREE.BoxGeometry(9.8,.018,.018),brass);line.position.set(0,.465,z);scene.add(line)}
-  const pocketSpots=[[-4.78,-2.52],[0,-2.62],[4.78,-2.52],[-4.78,2.52],[0,2.62],[4.78,2.52]];
+  
   for(const [x,z] of pocketSpots){
    const well=new THREE.Mesh(new THREE.CylinderGeometry(.31,.38,.18,40),black);well.position.set(x,.18,z);well.receiveShadow=true;scene.add(well);
    const lip=new THREE.Mesh(new THREE.TorusGeometry(.29,.045,12,48),brass);lip.rotation.x=Math.PI/2;lip.position.set(x,.25,z);scene.add(lip);
@@ -146,11 +155,12 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   canvas.addEventListener('pointercancel',()=>{drag=false;cue.visible=false});
   function strike(){const b=balls.find(v=>v.n===0);if(!b||!aim)return;const dx=b.x-aim.x,dz=b.z-aim.z,l=Math.hypot(dx,dz);aim=null;cue.visible=false;if(l<.08)return;const force=THREE.MathUtils.clamp(l*.23,.35,2.25);b.vx=dx/l*force;b.vz=dz/l*force;shots++;document.getElementById('shots').textContent=shots;document.getElementById('turnLabel').textContent='BOLAS EM MOVIMENTO';document.getElementById('hint').textContent='Tacada em andamento…';active=true}
   function physics(){let moving=false;for(let i=0;i<balls.length;i++){const b=balls[i];b.x+=b.vx*.016;b.z+=b.vz*.016;b.vx*=.991;b.vz*=.991;if(Math.hypot(b.vx,b.vz)>.025)moving=true;else b.vx=b.vz=0;
-   if(b.x< -4.65||b.x>4.65){b.vx*=-.82;b.x=THREE.MathUtils.clamp(b.x,-4.65,4.65)}if(b.z< -2.42||b.z>2.42){b.vz*=-.82;b.z=THREE.MathUtils.clamp(b.z,-2.42,2.42)}
+   const nearPocket=pocketSpots.some(([px,pz])=>Math.hypot(b.x-px,b.z-pz)<.38);
+   if(!nearPocket){if(b.x< -4.65||b.x>4.65){b.vx*=-.82;b.x=THREE.MathUtils.clamp(b.x,-4.65,4.65)}if(b.z< -2.42||b.z>2.42){b.vz*=-.82;b.z=THREE.MathUtils.clamp(b.z,-2.42,2.42)}}
    for(let j=i+1;j<balls.length;j++){const o=balls[j],dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz),min=.34;if(d>0&&d<min){const nx=dx/d,nz=dz/d,over=(min-d)/2;b.x-=nx*over;b.z-=nz*over;o.x+=nx*over;o.z+=nz*over;const rel=(b.vx-o.vx)*nx+(b.vz-o.vz)*nz;if(rel>0){b.vx-=rel*nx;b.vz-=rel*nz;o.vx+=rel*nx;o.vz+=rel*nz}moving=true}}
    b.mesh.position.set(b.x,.39,b.z);b.mesh.rotation.x+=b.vz*.035;b.mesh.rotation.z-=b.vx*.035;
   }
-  for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.n!==0&&pocketSpots.some(([x,z])=>Math.hypot(b.x-x,b.z-z)<.31)){scene.remove(b.mesh);balls.splice(i,1);potted++;document.getElementById('potted').textContent=potted}}
+  for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.n!==0&&pocketSpots.some(([x,z])=>Math.hypot(b.x-x,b.z-z)<.36)){scene.remove(b.mesh);balls.splice(i,1);potted++;document.getElementById('potted').textContent=potted}}
   if(!moving&&active){active=false;document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Arraste na mesa para mirar e solte para tacar.'}
  }
  document.getElementById('reset').onclick=()=>{shots=potted=0;active=false;aim=null;cue.visible=false;document.getElementById('shots').textContent='0';document.getElementById('potted').textContent='0';document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Arraste na mesa para mirar e solte para tacar.';rack()};
