@@ -54,3 +54,19 @@ jobs:
       - name: Publicar site
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Confirmar site publicado
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for attempt in $(seq 1 12); do
+            if curl -fsSL "$PAGE_URL" -o /tmp/sinuca-publicado.html; then
+              if grep -q 'three.module.js' /tmp/sinuca-publicado.html && grep -q 'pool3d' /tmp/sinuca-publicado.html; then
+                echo "Página 3D publicada e acessível: $PAGE_URL"
+                exit 0
+              fi
+            fi
+            sleep 5
+          done
+          echo "A página não confirmou o conteúdo 3D após várias tentativas." >&2
+          exit 1
