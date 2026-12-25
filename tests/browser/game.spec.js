@@ -337,3 +337,99 @@ test('the first ball to cross a pocket is used to assign open-table groups', asy
   expect(state.groups[1]).toBe('lisas');
   expect(state.groups[2]).toBe('listradas');
 });
+
+ 
+test('balls rebound outside the exact six pocket mouths instead of escaping through rectangular gaps', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect.poll(() => page.evaluate(() => Boolean(window.__SINUCACLUB_TEST__))).toBe(true);
+  const cases = [
+    { x: -4.65, z: -1.82, vx: -1, vz: 0, axis: 'x' },
+    { x: 4.65, z: 1.82, vx: 1, vz: 0, axis: 'x' },
+    { x: -0.62, z: -2.42, vx: 0, vz: -1, axis: 'z' },
+    { x: 0.62, z: 2.42, vx: 0, vz: 1, axis: 'z' },
+  ];
+  for (const item of cases) {
+    const ball = await page.evaluate((item) => {
+      const game = window.__SINUCACLUB_TEST__;
+      game.setGameState({ shots: 2, balls: [
+        { n: 0, x: -2.25, z: 0, vx: 0, vz: 0 },
+        { n: 1, x: item.x, z: item.z, vx: item.vx, vz: item.vz },
+      ] });
+      return game.stepPhysics().balls.find((entry) => entry.n === 1);
+    }, item);
+    expect(item.axis === 'x' ? ball.vx * item.vx : ball.vz * item.vz).toBeLessThan(0);
+    expect(Math.abs(ball.x)).toBeLessThanOrEqual(4.65);
+    expect(Math.abs(ball.z)).toBeLessThanOrEqual(2.42);
+  }
+});
+
+test('a tap away from the cue ball does not create an aim or shoot', async ({ page }) => {
+  await page.goto('/?test=1');
+  const table = page.locator('#pool3d');
+  await expect(table).toBeVisible();
+  await table.scrollIntoViewIfNeeded();
+  const box = await table.boundingBox();
+  await page.mouse.click(box.x + box.width * 0.78, box.y + box.height * 0.5);
+  const state = await page.evaluate(() => window.__SINUCACLUB_TEST__.snapshot());
+  expect(state.aim).toBeNull();
+  expect(state.shots).toBe(0);
+});
+
+test('a short tap on the cue ball does not arm a shot', async ({ page }) => {
+  await page.goto('/?test=1');
+  const table = page.locator('#pool3d');
+  await expect(table).toBeVisible();
+  await table.scrollIntoViewIfNeeded();
+  const box = await table.boundingBox();
+  await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.5);
+  const state = await page.evaluate(() => window.__SINUCACLUB_TEST__.snapshot());
+  expect(state.aim).toBeNull();
+  expect(state.shots).toBe(0);
+});
+
+test('the break uses stronger calibrated power and reaches the rack', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect.poll(() => page.evaluate(() => Boolean(window.__SINUCACLUB_TEST__))).toBe(true);
+  const result = await page.evaluate(() => {
+    const game = window.__SINUCACLUB_TEST__;
+    game.setGameState({ balls: [
+      { n: 0, x: -2.25, z: 0, vx: 0, vz: 0 },
+      ...[
+        [1, 1.65, 0], [9, 2, -0.18], [2, 2, 0.18],
+        [3, 2.35, -0.36], [8, 2.35, 0], [10, 2.35, 0.36],
+        [11, 2.7, -0.54], [4, 2.7, -0.18], [12, 2.7, 0.18],
+        [5, 2.7, 0.54], [6, 3.05, -0.72], [13, 3.05, -0.36],
+        [7, 3.05, 0], [14, 3.05, 0.36], [15, 3.05, 0.72],
+      ].map(([n, x, z]) => ({ n, x, z, vx: 0, vz: 0 })),
+    ] });
+    game.setAim(-12, 0);
+    game.strike();
+    return game.runUntilStopped(6000);
+  });
+  expect(result.shots).toBe(1);
+  expect(result.firstContact).not.toBeNull();
+  expect(result.simulationSteps).toBeLessThan(6000);
+  expect(result.breakRailBallCount >= 4 || result.potted > 0).toBe(true);
+});
+
+test('scratched cue ball stays out of play until all object balls settle', async ({ page }) => {
+  await page.goto('/?test=1');
+  await expect.poll(() => page.evaluate(() => Boolean(window.__SINUCACLUB_TEST__))).toBe(true);
+  const state = await page.evaluate(() => {
+    const game = window.__SINUCACLUB_TEST__;
+    game.setGameState({ shots: 1, balls: [
+      { n: 0, x: -4.65, z: -2.4, vx: 0, vz: 0 },
+      { n: 1, x: 1, z: 0, vx: 1.2, vz: 0 },
+      { n: 2, x: 2, z: 0.5, vx: 0, vz: 0 },
+    ] });
+    return game.stepPhysics(600);
+  });
+  const cue = state.balls.find((ball) => ball.n === 0);
+  expect(state.ballInHand).toBe(true);
+  expect(cue).toBeTruthy();
+  expect(cue.x).toBeGreaterThan(-4.45);
+  expect(Math.hypot(cue.x + 4.65, cue.z + 2.4)).toBeGreaterThanOrEqual(0.46);
+  expect(state.balls.filter((ball) => ball.n !== 0).every((ball) =>
+    Math.hypot(ball.x - cue.x, ball.z - cue.z) >= 0.339
+  )).toBe(true);
+});
