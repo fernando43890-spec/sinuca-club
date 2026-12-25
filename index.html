@@ -211,7 +211,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
  document.getElementById('reset').onclick=()=>{shots=potted=0;active=false;aim=null;cueJab=0;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';document.getElementById('shots').textContent='0';document.getElementById('potted').textContent='0';document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Arraste na mesa para mirar e solte para tacar.';rack()};
  document.getElementById('shoot').onclick=()=>{if(aim)strike();else document.getElementById('hint').textContent='Arraste na mesa para mirar antes de tacar.'};
  function zoomBy(delta){cameraRadius=THREE.MathUtils.clamp(cameraRadius+delta,10.8,18);const direction=camera.position.clone().sub(cameraTarget).normalize();camera.position.copy(cameraTarget).addScaledVector(direction,cameraRadius);camera.lookAt(cameraTarget)}
-  canvas.addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY>0?.65:-.65)},{passive:false});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY > 0 ? 0.65 : -0.65)},{passive:false});
   document.getElementById('zoomIn').onclick=()=>zoomBy(-.75);document.getElementById('zoomOut').onclick=()=>zoomBy(.75);
   function resize(){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
  if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);resize();
