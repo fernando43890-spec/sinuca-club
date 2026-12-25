@@ -53,9 +53,10 @@ test('mouse aiming stages the shot; the shoot button fires it', async ({ page })
   const box = await table.boundingBox();
   expect(box).not.toBeNull();
 
-  await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.5);
+  const cue = await page.evaluate(() => window.__SINUCACLUB_TEST__.cueScreenPoint());
+  await page.mouse.move(box.x + cue.x, box.y + cue.y);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.52, box.y + box.height * 0.5, { steps: 4 });
+  await page.mouse.move(box.x + cue.x - 70, box.y + cue.y, { steps: 4 });
   await page.mouse.up();
 
   await expect(page.locator('#powerFill')).not.toHaveCSS('width', '0px');
@@ -381,7 +382,8 @@ test('a short tap on the cue ball does not arm a shot', async ({ page }) => {
   await expect(table).toBeVisible();
   await table.scrollIntoViewIfNeeded();
   const box = await table.boundingBox();
-  await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.5);
+  const cue = await page.evaluate(() => window.__SINUCACLUB_TEST__.cueScreenPoint());
+  await page.mouse.click(box.x + cue.x, box.y + cue.y);
   const state = await page.evaluate(() => window.__SINUCACLUB_TEST__.snapshot());
   expect(state.aim).toBeNull();
   expect(state.shots).toBe(0);
@@ -422,7 +424,8 @@ test('scratched cue ball stays out of play until all object balls settle', async
       { n: 1, x: 1, z: 0, vx: 1.2, vz: 0 },
       { n: 2, x: 2, z: 0.5, vx: 0, vz: 0 },
     ] });
-    return game.stepPhysics(600);
+    game.stepPhysics(1);
+    return game.runUntilStopped(600);
   });
   const cue = state.balls.find((ball) => ball.n === 0);
   expect(state.ballInHand).toBe(true);
