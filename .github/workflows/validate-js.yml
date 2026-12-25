@@ -1,0 +1,46 @@
+name: Validar JavaScript da página
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - ".github/workflows/validate-js.yml"
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - ".github/workflows/validate-js.yml"
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Extrair e verificar scripts inline
+        shell: bash
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script([^>]*)>(.*?)</script>", html, re.I | re.S)
+          count = 0
+          for i, (attrs, body) in enumerate(scripts):
+              if not body.strip():
+                  continue
+              is_module = 'type="module"' in attrs.lower() or "type='module'" in attrs.lower()
+              ext = ".mjs" if is_module else ".js"
+              path = Path(f"/tmp/inline-{i}{ext}")
+              path.write_text(body, encoding="utf-8")
+              print(f"Verificando {path.name}")
+              count += 1
+          if not count:
+              raise SystemExit("Nenhum script inline encontrado")
+          PY
+          for file in /tmp/inline-*.js /tmp/inline-*.mjs; do
+            [ -f "$file" ] || continue
+            node --check "$file"
+          done
