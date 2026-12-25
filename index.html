@@ -493,9 +493,14 @@ const [THREE,{RoomEnvironment}]=modules;
    stepPhysics(steps=1){for(let i=0;i<steps;i++){active=true;physics(1/120)}return snapshot()},
   };
  }
- const clock=new THREE.Timer();let physicsAccumulator=0;const fixedStep=1/120;
- function loop(){
+ const clock=new THREE.Timer();let physicsAccumulator=0;const fixedStep=1/120;let lastRenderTime=0;
+ function loop(now=0){
   requestAnimationFrame(loop);
+  // Em repouso, limita o render a 30 FPS para reduzir o custo gráfico; durante
+  // tacadas e animações do taco, mantém a cadência normal do requestAnimationFrame.
+  const minFrameInterval=active||cueJab>0?0:1000/30;
+  if(now-lastRenderTime<minFrameInterval)return;
+  lastRenderTime=now;
   clock.update();
   const frameDt=Math.min(clock.getDelta(),.05);
   if(active){
