@@ -269,7 +269,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
    }
 
   let scratch=false;
-  for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(pocketSpots.some(([x,z])=>Math.hypot(b.x-x,b.z-z)<.36)){
+  for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(pocketSpots.some(([x,z])=>Math.hypot(b.x-x,b.z-z)<.41)){
    if(b.n===0){b.x=-2.25;b.z=0;b.vx=b.vz=0;b.mesh.position.set(b.x,.39,b.z);scratch=true;scratchPending=true}
    else{balls.splice(i,1);pocketing.push({mesh:b.mesh,time:0});potted++;document.getElementById('potted').textContent=potted}
   }}
