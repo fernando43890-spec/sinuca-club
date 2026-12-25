@@ -222,8 +222,12 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
    for(let j=i+1;j<balls.length;j++){const o=balls[j],dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz),min=.34;if(d>0&&d<min){const nx=dx/d,nz=dz/d,over=(min-d)/2;b.x-=nx*over;b.z-=nz*over;o.x+=nx*over;o.z+=nz*over;const rel=(b.vx-o.vx)*nx+(b.vz-o.vz)*nz;if(rel>0){b.vx-=rel*nx;b.vz-=rel*nz;o.vx+=rel*nx;o.vz+=rel*nz}moving=true}}
    b.mesh.position.set(b.x,.39,b.z);b.mesh.rotation.x+=b.vz*dt/.17;b.mesh.rotation.z-=b.vx*dt/.17;
   }
-  for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.n!==0&&pocketSpots.some(([x,z])=>Math.hypot(b.x-x,b.z-z)<.36)){balls.splice(i,1);pocketing.push({mesh:b.mesh,time:0});potted++;document.getElementById('potted').textContent=potted}}
-  if(!moving&&active){active=false;document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Arraste na mesa para mirar e solte para tacar.'}
+  let scratch=false;
+  for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(pocketSpots.some(([x,z])=>Math.hypot(b.x-x,b.z-z)<.36)){
+   if(b.n===0){b.x=-2.25;b.z=0;b.vx=b.vz=0;b.mesh.position.set(b.x,.39,b.z);scratch=true}
+   else{balls.splice(i,1);pocketing.push({mesh:b.mesh,time:0});potted++;document.getElementById('potted').textContent=potted}
+  }}
+  if(!moving&&active){active=false;document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent=scratch?'Falta: a branca caiu. Ela voltou para a posição inicial.':'Arraste na mesa para mirar e solte para tacar.'}
  }
  document.getElementById('reset').onclick=()=>{shots=potted=0;active=false;aim=null;cueJab=0;cue.visible=false;aimLine.visible=false;targetMarker.visible=false;if(powerFill)powerFill.style.width='0%';document.getElementById('shots').textContent='0';document.getElementById('potted').textContent='0';document.getElementById('turnLabel').textContent='SUA VEZ';document.getElementById('hint').textContent='Arraste na mesa para mirar e solte para tacar.';rack()};
  document.getElementById('shoot').onclick=()=>{if(aim)strike();else document.getElementById('hint').textContent='Arraste na mesa para mirar antes de tacar.'};
