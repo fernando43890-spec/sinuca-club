@@ -104,7 +104,7 @@ const crystals=[];for(let i=0;i<12;i++){const c=new THREE.Mesh(new THREE.Octahed
 const moonMesh=new THREE.Mesh(new THREE.SphereGeometry(5,32,32),new THREE.MeshBasicMaterial({color:0xc8d7ff}));moonMesh.position.set(30,34,-100);scene.add(moonMesh);
 let touring=true,magic=false,started=performance.now(),pointerX=0,pointerY=0;
 addEventListener('pointermove',e=>{pointerX=(e.clientX/innerWidth-.5)*2;pointerY=(e.clientY/innerHeight-.5)*2});
-document.querySelector('#tour').onclick=()=>touring=!touring;
+
 document.querySelector('#magic').onclick=()=>{magic=!magic;crystals.forEach(c=>c.material.emissiveIntensity=magic?5:2);warm.intensity=magic?150:85};
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;const mobile=innerWidth<700;updatePlayer(dt,t);
